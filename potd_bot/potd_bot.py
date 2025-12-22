@@ -27,7 +27,7 @@ def bsky_login_session(handle: str, password: str) -> Dict:
 
 #Define function to get the date in the printable form needed
 def date_of_interest():
-    today = date.today() - timedelta(1)
+    today = date.today() - timedelta(0)
     year = today.strftime("%Y")
     month = today.strftime("%m")
     day = today.strftime("%d")
@@ -113,9 +113,10 @@ def get_wikipedia_data():
  #    alt_text = cleaned_alt_text + " Type: " + img_type + ". Credits" + credits + "."
  #    description_text = soup.body.find('a', attrs={'class':'mw-file-description'})
  #    title = description_text.get("title")
-   
+   print(extension)
    if is_image_url(image_url):
        if "svg" in extension:
+        print("SVG")
         response = requests.get(image_url, stream=True, headers = USER_AGENT)
         png_data = cairosvg.svg2png(bytestring=response.content)
         image = Image.open(BytesIO(png_data))
@@ -133,6 +134,7 @@ def get_wikipedia_data():
             image.save("feat_picture_resized.jpg", optimize=True, quality = quality_counter)
             
        else:
+        print("OTHER")
         with open(output_filename, "wb") as file:
             response = requests.get(image_url, stream=True, headers = USER_AGENT)
             file.write(response.content)
