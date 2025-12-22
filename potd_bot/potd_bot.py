@@ -27,7 +27,7 @@ def bsky_login_session(handle: str, password: str) -> Dict:
 
 #Define function to get the date in the printable form needed
 def date_of_interest():
-    today = date.today() - timedelta(45)
+    today = date.today() - timedelta(1)
     year = today.strftime("%Y")
     month = today.strftime("%m")
     day = today.strftime("%d")
@@ -50,36 +50,7 @@ def is_image_url(url, timeout=20):
         return content_type.startswith('image/')
     except requests.RequestException:
         return False
-
-def get_image_url():
-    current_year, current_month, current_day = date_of_interest()[1:4]
-    day_isoformat = "{}-{}-{}".format(current_year, current_month, current_day)
     
-    params = {
-      "action": "query",
-      "format": "json",
-      "formatversion": "2",
-      "prop": "images",
-      "titles": "Template:POTD protected/" + day_isoformat
-      }
-    resp = requests.Session().get(url = "https://en.wikipedia.org/w/api.php", params=params, headers = USER_AGENT)
-    resp_data = resp.json() 
-    filename = resp_data["query"]["pages"][0]["images"][0]["title"]
-    
-    params = {
-     "action": "query",
-     "format": "json",
-     "prop": "imageinfo",
-     "iiprop": "url",
-     "titles": filename
-     }
-    resp = requests.Session().get(url = "https://en.wikipedia.org/w/api.php", params=params, headers = USER_AGENT)
-    resp_data = resp.json()
-    page = next(iter(resp_data["query"]["pages"].values()))
-    image_info = page["imageinfo"][0]
-    image_url = image_info["url"]
-    return(image_url)
-
 #Define the function that returns the wikipedia data needed for the post
 def get_wikipedia_data():
    file_type_movie = False
@@ -142,10 +113,9 @@ def get_wikipedia_data():
  #    alt_text = cleaned_alt_text + " Type: " + img_type + ". Credits" + credits + "."
  #    description_text = soup.body.find('a', attrs={'class':'mw-file-description'})
  #    title = description_text.get("title")
-   print(extension)
+   
    if is_image_url(image_url):
        if "svg" in extension:
-        print("SVG")
         response = requests.get(image_url, stream=True, headers = USER_AGENT)
         png_data = cairosvg.svg2png(bytestring=response.content)
         image = Image.open(BytesIO(png_data))
@@ -163,7 +133,6 @@ def get_wikipedia_data():
             image.save("feat_picture_resized.jpg", optimize=True, quality = quality_counter)
             
        else:
-        print("OTHER")
         with open(output_filename, "wb") as file:
             response = requests.get(image_url, stream=True, headers = USER_AGENT)
             file.write(response.content)
@@ -319,7 +288,7 @@ def parse_urls(text: str) -> List[Dict]:
 #Define function to parse URLs in the message text into facets
 def parse_url_link_wikipedia(text: str) -> List[Dict]:
     spans = []
-    image_url = get_image_url()
+    image_url = get_wikipedia_data()[7]
     url_regex = rb"original on Wikipedia\.$"
     text_bytes = text.encode("UTF-8")
     for m in re.finditer(url_regex, text_bytes):
@@ -414,6 +383,7 @@ def create_post(text: str, wikipedia_data):
         "text": text,
         "createdAt": now,
         "langs": [language],}
+    print(3)
     if not file_type_movie:
         post["embed"] = {
         "$type": "app.bsky.embed.images",
