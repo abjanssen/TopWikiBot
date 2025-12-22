@@ -9,11 +9,9 @@ from bs4 import BeautifulSoup
 from PIL import Image
 import ffmpeg
 import ffprobe
-import cairosvg
-from io import BytesIO
 
-BLUESKY_HANDLE = "bestofwikipedia.bsky.social"
-BLUESKY_PASSWORD = "frikandel1"
+BLUESKY_HANDLE = os.getenv("BLUESKY_HANDLE")
+BLUESKY_PASSWORD = os.getenv("BLUESKY_PASSWORD")
 USER_AGENT = {"User-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/139.0.0.0 Safari/537.36"}
 
 #Define a function that logs into bluesky, return the access token
@@ -27,7 +25,7 @@ def bsky_login_session(handle: str, password: str) -> Dict:
 
 #Define function to get the date in the printable form needed
 def date_of_interest():
-    today = date.today() - timedelta(1)
+    today = date.today() - timedelta(0)
     year = today.strftime("%Y")
     month = today.strftime("%m")
     day = today.strftime("%d")
@@ -42,15 +40,6 @@ def date_of_interest():
     
     return(print_date, year, month, day)
 
-# Detect if URL is image
-def is_image_url(url, timeout=20):
-    try:
-        r = requests.head(url, allow_redirects=True, headers = USER_AGENT, timeout=timeout)
-        content_type = r.headers.get('Content-Type', '')
-        return content_type.startswith('image/')
-    except requests.RequestException:
-        return False
-    
 #Define the function that returns the wikipedia data needed for the post
 def get_wikipedia_data():
    file_type_movie = False
@@ -68,9 +57,7 @@ def get_wikipedia_data():
    resp = requests.Session().get(url = "https://en.wikipedia.org/w/api.php", params=params, headers = USER_AGENT)
    resp_data = resp.json() 
    filename = resp_data["query"]["pages"][0]["images"][0]["title"]
-   filename_short = filename.split(":", 1)[1].strip()
-   extension = os.path.splitext(filename_short)[1][1:]
-   
+    
    params = {
     "action": "query",
     "format": "json",
@@ -84,84 +71,34 @@ def get_wikipedia_data():
    image_info = page["imageinfo"][0]
    image_url = image_info["url"]
    image_page_url = "https://en.wikipedia.org/wiki/Template:POTD_protected/" + day_isoformat
-   output_filename = "feat_picture_resized.jpg"
-   quality_counter = 100
-        
-#   if image_url.lower().endswith(".jpg"):
-#    with open("feat_picture.jpg", 'w+b') as file:
-#     response = requests.get(image_url, stream=True, headers = USER_AGENT)
-#     file.write(response.content)
-#     image = Image.open(file)
-#     width, height = image.size
-##     new_width = 2000
- #    ratio = width / height
- #    new_height = new_width / ratio
-#     resized_image = image.resize((new_width, round(new_height)))
-#     resized_image.save("feat_picture_resized.jpg",optimize=True, quality = quality_counter)
-#     while os.path.getsize("feat_picture_resized.jpg") > 1_000_000: 
-#         quality_counter -= 1
-#         resized_image.save("feat_picture_resized.jpg", optimize=True, quality = quality_counter)
-#     final_path = os.getcwd() + "/feat_picture_resized.jpg"
-#     response = requests.get(image_page_url, headers = USER_AGENT)
-#     soup = BeautifulSoup(response.text, 'html.parser')
-#     body_text = soup.body.find('div', attrs={'class':'mw-body-content'}).text
-#     credit_line = body_text.partition("credit")[2]
-#     credits = credit_line.partition("\n")[0]
-#     tot_alt_text = re.sub(r'\s+', ' ', body_text.partition("credit")[0]).strip()
- #    cleaned_alt_text = tot_alt_text.rsplit(' ',1)[0]
- #    img_type = tot_alt_text.rsplit(' ',1)[1].lower()
- #    alt_text = cleaned_alt_text + " Type: " + img_type + ". Credits" + credits + "."
- #    description_text = soup.body.find('a', attrs={'class':'mw-file-description'})
- #    title = description_text.get("title")
    
-   if is_image_url(image_url):
-       if "svg" in extension:
+   if image_url.lower().endswith(".jpg"):
+       with open("feat_picture.jpg", 'w+b') as file:
         response = requests.get(image_url, stream=True, headers = USER_AGENT)
-        png_data = cairosvg.svg2png(bytestring=response.content)
-        image = Image.open(BytesIO(png_data))
+        file.write(response.content)
+        image = Image.open(file)
+        width, height = image.size
         new_width = 2000
-        ratio = image.width / image.height
-        new_height = int(new_width / ratio)
-        image = image.resize((new_width, new_height))
-        if image.mode in ("RGBA", "LA"):
-            bg = Image.new("RGB", image.size, (255, 255, 255))
-            bg.paste(image, mask=image.split()[-1])
-            image = bg
-        image.save(output_filename, optimize=True, quality=quality_counter)
+        ratio = width / height
+        new_height = new_width / ratio
+        resized_image = image.resize((new_width, round(new_height)))
+        quality_counter = 100 
+        resized_image.save("feat_picture_resized.jpg",optimize=True, quality = quality_counter)
         while os.path.getsize("feat_picture_resized.jpg") > 1_000_000: 
             quality_counter -= 1
-            image.save("feat_picture_resized.jpg", optimize=True, quality = quality_counter)
-            
-       else:
-        with open(output_filename, "wb") as file:
-            response = requests.get(image_url, stream=True, headers = USER_AGENT)
-            file.write(response.content)
-        image = Image.open(output_filename)
-        new_width = 2000
-        width, height = image.size
-        ratio = width / height
-        new_height = int(new_width / ratio)
-        resized_image = image.resize((new_width, new_height))
-        resized_image.save(output_filename, optimize=True, quality=quality_counter)
-        while os.path.getsize(output_filename) > 1_000_000:
-            quality_counter -= 1
-            resized_image.save(output_filename, optimize=True, quality=quality_counter)
-    
-       final_path = os.path.join(os.getcwd(), output_filename)
-
-       page_response = requests.get(image_page_url, headers=USER_AGENT)
-       soup = BeautifulSoup(page_response.text, 'html.parser')
-    
-       body_text = soup.body.find('div', attrs={'class':'mw-body-content'}).text
-       credit_line = body_text.partition("credit")[2]
-       credits = credit_line.partition("\n")[0]
-       tot_alt_text = re.sub(r'\s+', ' ', body_text.partition("credit")[0]).strip()
-       cleaned_alt_text = tot_alt_text.rsplit(' ',1)[0]
-       img_type = tot_alt_text.rsplit(' ',1)[1].lower()
-       alt_text = f"{cleaned_alt_text} Type: {img_type}. Credits: {credits}."
-    
-       description_text = soup.body.find('a', attrs={'class':'mw-file-description'})
-       title = description_text.get("title") if description_text else None
+            resized_image.save("feat_picture_resized.jpg", optimize=True, quality = quality_counter)
+        final_path = os.getcwd() + "/feat_picture_resized.jpg"
+        response = requests.get(image_page_url, headers = USER_AGENT)
+        soup = BeautifulSoup(response.text, 'html.parser')
+        body_text = soup.body.find('div', attrs={'class':'mw-body-content'}).text
+        credit_line = body_text.partition("credit")[2]
+        credits = credit_line.partition("\n")[0]
+        tot_alt_text = re.sub(r'\s+', ' ', body_text.partition("credit")[0]).strip()
+        cleaned_alt_text = tot_alt_text.rsplit(' ',1)[0]
+        img_type = tot_alt_text.rsplit(' ',1)[1].lower()
+        alt_text = cleaned_alt_text + " Type: " + img_type + ". Credits" + credits + "."
+        description_text = soup.body.find('a', attrs={'class':'mw-file-description'})
+        title = description_text.get("title")
         
    elif image_url.lower().endswith(".webm"):
         file_type_movie = True
@@ -375,9 +312,11 @@ def create_post(text: str, wikipedia_data):
             "Authorization": "Bearer " + session[1],
         },
         data=img_bytes,
-        ) 
+        )
+    print(1)    
     resp.raise_for_status()
     blob = resp.json()["blob"]
+    print(2)
     post = {
         "$type": "app.bsky.feed.post",
         "text": text,
@@ -396,17 +335,20 @@ def create_post(text: str, wikipedia_data):
             }
         }],
         }
+    print(4)
     if file_type_movie:
         post["embed"] = {
             "$type": "app.bsky.embed.video",
             "video": blob,
             "aspectRatio": 1412 / 1080,
             }
+    print(5)
 
     if len(text) > 0:
         facets = parse_facets(post["text"])
         if facets:
             post["facets"] = facets
+    print(6)
 
     resp = requests.post(
         "https://bsky.social/xrpc/com.atproto.repo.createRecord",
@@ -417,13 +359,15 @@ def create_post(text: str, wikipedia_data):
             "record": post,
         },
     )
+    print(7)
 
     try:    
         resp.raise_for_status()
     except requests.exceptions.HTTPError as e:
         print("Status code:", e.response.status_code)
         print("Response headers:", e.response.headers)
-        print("Response body:", e.response.text)
+        print("Response body:", e.response.text)   # <-- This contains the error message/body
+    print(8)
 
 def main():
     create_post(text_of_message(), get_wikipedia_data())
