@@ -27,7 +27,7 @@ def bsky_login_session(handle: str, password: str) -> Dict:
 
 #Define function to get the date in the printable form needed
 def date_of_interest():
-    today = date.today() - timedelta(0)
+    today = date.today() - timedelta(45)
     year = today.strftime("%Y")
     month = today.strftime("%m")
     day = today.strftime("%d")
@@ -84,8 +84,7 @@ def get_wikipedia_data():
    image_info = page["imageinfo"][0]
    image_url = image_info["url"]
    image_page_url = "https://en.wikipedia.org/wiki/Template:POTD_protected/" + day_isoformat
-   output_filename = "feat_picture_resized.jpg"
-   quality_counter = 100
+
         
 #   if image_url.lower().endswith(".jpg"):
 #    with open("feat_picture.jpg", 'w+b') as file:
@@ -116,6 +115,7 @@ def get_wikipedia_data():
    
    if is_image_url(image_url):
        if "svg" in extension:
+        print("SVG")
         response = requests.get(image_url, stream=True, headers = USER_AGENT)
         png_data = cairosvg.svg2png(bytestring=response.content)
         image = Image.open(BytesIO(png_data))
@@ -124,6 +124,7 @@ def get_wikipedia_data():
         new_height = int(new_width / ratio)
         image = image.resize((new_width, new_height))
         output_filename = "feat_picture_resized.jpg"
+        quality_counter = 100
         if image.mode in ("RGBA", "LA"):
             bg = Image.new("RGB", image.size, (255, 255, 255))
             bg.paste(image, mask=image.split()[-1])
@@ -137,12 +138,14 @@ def get_wikipedia_data():
         with open(output_filename, "wb") as file:
             response = requests.get(image_url, stream=True, headers = USER_AGENT)
             file.write(response.content)
+        print("OTHER")
         image = Image.open(output_filename)
         new_width = 2000
         width, height = image.size
         ratio = width / height
         new_height = int(new_width / ratio)
         output_filename = "feat_picture_resized.jpg"
+        quality_counter = 100
         resized_image = image.resize((new_width, new_height))
         resized_image.save(output_filename, optimize=True, quality=quality_counter)
         while os.path.getsize(output_filename) > 1_000_000:
