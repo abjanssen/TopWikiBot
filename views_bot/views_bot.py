@@ -61,6 +61,7 @@ def get_wikipedia_data(nr):
     "Special:Search",
     "Special:Watchlist",
     "Special:RecentChanges",
+    "Category:Redirects from moves",
     "Pornhub",
     "Onlyfans",
     "YouTube",
@@ -68,7 +69,7 @@ def get_wikipedia_data(nr):
     "XVideos",
     "XNXX",
     ".xxx",
-    "xHamster",
+    "xHamster"
     ]
     
     req_url = "https://wikimedia.org/api/rest_v1/metrics/pageviews/top/{}.wikipedia.org/all-access/{}/{}/{}".format(language, year, month, day)
