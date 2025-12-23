@@ -169,8 +169,13 @@ def get_wikipedia_data():
    elif image_url.lower().endswith(".webm"):
         file_type_movie = True
         print("VIDEO")
+        BYTES_max = 5 * 5 * 1024 * 1024 
+        headers = {
+            **USER_AGENT,
+            "Range": f"bytes=0-{BYTES_max - 1}"
+            }
         with open("feat_video.webm", 'w+b') as file:
-            response = requests.get(image_url, stream=True, headers = USER_AGENT)
+            response = requests.get(image_url, stream=True, headers = headers)
             file.write(response.content)
         probe = ffmpeg.probe("feat_video.webm")
         duration_seconds = float(probe['format']['duration'])
@@ -224,7 +229,7 @@ def get_wikipedia_data():
                 ffmpeg.output(input, "feat_video_adapt.webm", **{'c:v': 'libvpx-vp9', 'c:a': 'libopus', 'b:v': 2_500_000}).overwrite_output().run()
                 os.replace("feat_video_adapt.webm", "feat_video.webm")
         else:
-            print("aaudio bitrate adaptation not needed")
+            print("audio bitrate adaptation not needed")
                 
         final_path = os.getcwd() + "/feat_video.webm"
         response = requests.get(image_page_url, headers = USER_AGENT)
