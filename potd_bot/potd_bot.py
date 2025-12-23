@@ -55,7 +55,8 @@ def is_image_url(url, timeout=20):
 def get_wikipedia_data():
    file_type_movie = False
    movie_cut = False
-   current_year, current_month, current_day = date_of_interest()[1:4]
+   # current_year, current_month, current_day = date_of_interest()[1:4]
+   current_year, current_month, current_day = ('2025', '11', '07')
    day_isoformat = "{}-{}-{}".format(current_year, current_month, current_day)
    
    params = {
@@ -63,7 +64,7 @@ def get_wikipedia_data():
      "format": "json",
      "formatversion": "2",
      "prop": "images",
-     "titles": "Template:POTD protected/" + day_isoformat
+     "titles": "Template:POTD/" + day_isoformat
      }
    resp = requests.Session().get(url = "https://en.wikipedia.org/w/api.php", params=params, headers = USER_AGENT)
    resp_data = resp.json() 
@@ -83,8 +84,9 @@ def get_wikipedia_data():
    page = next(iter(resp_data["query"]["pages"].values()))
    image_info = page["imageinfo"][0]
    image_url = image_info["url"]
-   image_page_url = "https://en.wikipedia.org/wiki/Template:POTD_protected/" + day_isoformat
-
+   image_page_url = "https://en.wikipedia.org/wiki/Template:POTD/" + day_isoformat
+   output_filename = "feat_picture_resized.jpg"
+   quality_counter = 100
         
 #   if image_url.lower().endswith(".jpg"):
 #    with open("feat_picture.jpg", 'w+b') as file:
@@ -112,7 +114,7 @@ def get_wikipedia_data():
  #    alt_text = cleaned_alt_text + " Type: " + img_type + ". Credits" + credits + "."
  #    description_text = soup.body.find('a', attrs={'class':'mw-file-description'})
  #    title = description_text.get("title")
-   
+   print(extension)
    if is_image_url(image_url):
        if "svg" in extension:
         print("SVG")
@@ -123,8 +125,6 @@ def get_wikipedia_data():
         ratio = image.width / image.height
         new_height = int(new_width / ratio)
         image = image.resize((new_width, new_height))
-        output_filename = "feat_picture_resized.jpg"
-        quality_counter = 100
         if image.mode in ("RGBA", "LA"):
             bg = Image.new("RGB", image.size, (255, 255, 255))
             bg.paste(image, mask=image.split()[-1])
@@ -135,17 +135,15 @@ def get_wikipedia_data():
             image.save("feat_picture_resized.jpg", optimize=True, quality = quality_counter)
             
        else:
+        print("OTHER")
         with open(output_filename, "wb") as file:
             response = requests.get(image_url, stream=True, headers = USER_AGENT)
             file.write(response.content)
-        print("OTHER")
         image = Image.open(output_filename)
         new_width = 2000
         width, height = image.size
         ratio = width / height
         new_height = int(new_width / ratio)
-        output_filename = "feat_picture_resized.jpg"
-        quality_counter = 100
         resized_image = image.resize((new_width, new_height))
         resized_image.save(output_filename, optimize=True, quality=quality_counter)
         while os.path.getsize(output_filename) > 1_000_000:
