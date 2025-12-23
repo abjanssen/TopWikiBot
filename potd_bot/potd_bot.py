@@ -10,7 +10,6 @@ from PIL import Image
 import ffmpeg
 import cairosvg
 from io import BytesIO
-import time
 
 BLUESKY_HANDLE = os.getenv("BLUESKY_HANDLE")
 BLUESKY_PASSWORD = os.getenv("BLUESKY_PASSWORD")
@@ -27,7 +26,7 @@ def bsky_login_session(handle: str, password: str) -> Dict:
 
 #Define function to get the date in the printable form needed
 def date_of_interest():
-    today = date.today() - timedelta(18)
+    today = date.today() - timedelta(0)
     year = today.strftime("%Y")
     month = today.strftime("%m")
     day = today.strftime("%d")
@@ -39,42 +38,14 @@ def date_of_interest():
     return(print_date, year, month, day)
 
 # Detect if URL is image
-def is_image_url(url, timeout=20):
+def is_image_url(url):
     try:
-        r = requests.head(url, allow_redirects=True, headers = USER_AGENT, timeout=timeout)
+        r = requests.head(url, allow_redirects=True, headers = USER_AGENT)
         content_type = r.headers.get('Content-Type', '')
         return content_type.startswith('image/')
     except requests.RequestException:
         return False
     
-#Define seperate get_url to shorten script
-def get_wikipedia_url():
-   current_year, current_month, current_day = date_of_interest()[1:4]
-   day_isoformat = "{}-{}-{}".format(current_year, current_month, current_day)
-   params = {
-       "action": "query",
-       "format": "json",
-       "formatversion": "2",
-       "prop": "images",
-       "titles": "Template:POTD/" + day_isoformat
-       }
-   resp = requests.Session().get(url = "https://en.wikipedia.org/w/api.php", params=params, headers = USER_AGENT)
-   resp_data = resp.json() 
-   filename = resp_data["query"]["pages"][0]["images"][0]["title"]
-   params = {
-       "action": "query",
-       "format": "json",
-       "prop": "imageinfo",
-       "iiprop": "url",
-       "titles": filename
-       }
-   resp = requests.Session().get(url = "https://en.wikipedia.org/w/api.php", params=params, headers = USER_AGENT)
-   resp_data = resp.json()
-   page = next(iter(resp_data["query"]["pages"].values()))
-   image_info = page["imageinfo"][0]
-   image_url = image_info["url"]
-   return image_url
-
 #Define the function that returns the wikipedia data needed for the post
 def get_wikipedia_data():
    file_type_movie = False
@@ -233,7 +204,35 @@ def get_wikipedia_data():
         pass        
 
    return(final_path, title, alt_text, credits, img_type, file_type_movie, movie_cut, image_url)
-    
+
+#Define seperate get_url to shorten script
+def get_wikipedia_url():
+   current_year, current_month, current_day = date_of_interest()[1:4]
+   day_isoformat = "{}-{}-{}".format(current_year, current_month, current_day)
+   params = {
+       "action": "query",
+       "format": "json",
+       "formatversion": "2",
+       "prop": "images",
+       "titles": "Template:POTD/" + day_isoformat
+       }
+   resp = requests.Session().get(url = "https://en.wikipedia.org/w/api.php", params=params, headers = USER_AGENT)
+   resp_data = resp.json() 
+   filename = resp_data["query"]["pages"][0]["images"][0]["title"]
+   params = {
+       "action": "query",
+       "format": "json",
+       "prop": "imageinfo",
+       "iiprop": "url",
+       "titles": filename
+       }
+   resp = requests.Session().get(url = "https://en.wikipedia.org/w/api.php", params=params, headers = USER_AGENT)
+   resp_data = resp.json()
+   page = next(iter(resp_data["query"]["pages"].values()))
+   image_info = page["imageinfo"][0]
+   image_url = image_info["url"]
+   return image_url
+
 #Define the text of the post
 def text_of_message():
    date_it = date_of_interest()[0]
