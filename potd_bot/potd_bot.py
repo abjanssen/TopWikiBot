@@ -56,7 +56,7 @@ def get_wikipedia_data():
    file_type_movie = False
    movie_cut = False
    # current_year, current_month, current_day = date_of_interest()[1:4]
-   current_year, current_month, current_day = ('2025', '12', '05')
+   current_year, current_month, current_day = ('2025', '11', '07')
    day_isoformat = "{}-{}-{}".format(current_year, current_month, current_day)
    
    params = {
@@ -169,22 +169,9 @@ def get_wikipedia_data():
    elif image_url.lower().endswith(".webm"):
         file_type_movie = True
         print("VIDEO")
-        BYTES_5_MIN = 25 * 5 * 1024 * 1024  
-
-        headers = {
-            **USER_AGENT,
-            "Range": f"bytes=0-{BYTES_5_MIN - 1}"
-            }
-
-        response = requests.get(image_url, headers=headers, stream=True)
-
-        with open("feat_video.webm", "wb") as file:
-            for chunk in response.iter_content(chunk_size=8192):
-                file.write(chunk)
-        
- #       with open("feat_video.webm", 'w+b') as file:
- #           response = requests.get(image_url, stream=True, headers = USER_AGENT)
- #           file.write(response.content)
+        with open("feat_video.webm", 'w+b') as file:
+            response = requests.get(image_url, stream=True, headers = USER_AGENT)
+            file.write(response.content)
         probe = ffmpeg.probe("feat_video.webm")
         duration_seconds = float(probe['format']['duration'])
         print("original duration",duration_seconds)
@@ -246,13 +233,11 @@ def get_wikipedia_data():
         credit_line = body_text.partition("credit")[2]
         credits = credit_line.partition("\n")[0]
         tot_alt_text = re.sub(r'\s+', ' ', body_text.partition("credit")[0]).strip()
-        cleaned_alt_text = tot_alt_text.rsplit('.',1)[0]
-        img_type = tot_alt_text.rsplit('.',1)[1].lower()
+        cleaned_alt_text = tot_alt_text.rsplit(' ',1)[0]
+        img_type = tot_alt_text.rsplit(' ',1)[1].lower()
         alt_text = cleaned_alt_text + " Type: " + img_type + ". Credits" + credits + "."
-        link = soup.select_one('div[style^="padding-top"] i b a')
-        title = link.get_text(strip=True)
-        #title_data = soup.select_one("td p")
-        #title = title_data.find_all("a")[0].get_text()
+        title_data = soup.select_one("td p")
+        title = title_data.find_all("a")[0].get_text()
         
    else:
         pass        
