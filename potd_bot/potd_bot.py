@@ -8,12 +8,13 @@ from typing import Dict, List
 from bs4 import BeautifulSoup
 from PIL import Image
 import ffmpeg
-import ffprobe
+# import ffprobe
 import cairosvg
 from io import BytesIO
+import time
 
-BLUESKY_HANDLE = "bestofwikipedia.bsky.social"
-BLUESKY_PASSWORD = "frikandel1"
+BLUESKY_HANDLE = os.getenv("BLUESKY_HANDLE")
+BLUESKY_PASSWORD = os.getenv("BLUESKY_PASSWORD")
 USER_AGENT = {"User-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/139.0.0.0 Safari/537.36"}
 
 #Define a function that logs into bluesky, return the access token
@@ -27,19 +28,15 @@ def bsky_login_session(handle: str, password: str) -> Dict:
 
 #Define function to get the date in the printable form needed
 def date_of_interest():
-    today = date.today() - timedelta(45)
+    today = date.today() - timedelta(18)
     year = today.strftime("%Y")
     month = today.strftime("%m")
     day = today.strftime("%d")
     day_nonzero = today.strftime("%-e")
-    
     specified_date = datetime(int(year), int(month), int(day))
-    
     day_name = specified_date.strftime('%A')
     month_name = specified_date.strftime('%B')
-    
     print_date = """{} {} {} {}""".format(day_name, day_nonzero, month_name, year)
-    
     return(print_date, year, month, day)
 
 # Detect if URL is image
@@ -55,30 +52,27 @@ def is_image_url(url, timeout=20):
 def get_wikipedia_data():
    file_type_movie = False
    movie_cut = False
-   # current_year, current_month, current_day = date_of_interest()[1:4]
-   current_year, current_month, current_day = ('2025', '12', '05')
+   current_year, current_month, current_day = date_of_interest()[1:4]
    day_isoformat = "{}-{}-{}".format(current_year, current_month, current_day)
-   
    params = {
-     "action": "query",
-     "format": "json",
-     "formatversion": "2",
-     "prop": "images",
-     "titles": "Template:POTD/" + day_isoformat
-     }
+       "action": "query",
+       "format": "json",
+       "formatversion": "2",
+       "prop": "images",
+       "titles": "Template:POTD/" + day_isoformat
+       }
    resp = requests.Session().get(url = "https://en.wikipedia.org/w/api.php", params=params, headers = USER_AGENT)
    resp_data = resp.json() 
    filename = resp_data["query"]["pages"][0]["images"][0]["title"]
    filename_short = filename.split(":", 1)[1].strip()
    extension = os.path.splitext(filename_short)[1][1:]
-   
    params = {
-    "action": "query",
-    "format": "json",
-    "prop": "imageinfo",
-    "iiprop": "url",
-    "titles": filename
-    }
+       "action": "query",
+       "format": "json",
+       "prop": "imageinfo",
+       "iiprop": "url",
+       "titles": filename
+       }
    resp = requests.Session().get(url = "https://en.wikipedia.org/w/api.php", params=params, headers = USER_AGENT)
    resp_data = resp.json()
    page = next(iter(resp_data["query"]["pages"].values()))
@@ -89,6 +83,7 @@ def get_wikipedia_data():
    quality_counter = 100
         
    if is_image_url(image_url):
+       
        if "svg" in extension:
             response = requests.get(image_url, stream=True, headers = USER_AGENT)
             png_data = cairosvg.svg2png(bytestring=response.content)
@@ -102,9 +97,9 @@ def get_wikipedia_data():
                 bg.paste(image, mask=image.split()[-1])
                 image = bg
             image.save(output_filename, optimize=True, quality=quality_counter)
-            while os.path.getsize("feat_picture_resized.jpg") > 1_000_000: 
+            while os.path.getsize(output_filename) > 1_000_000: 
                 quality_counter -= 1
-                image.save("feat_picture_resized.jpg", optimize=True, quality = quality_counter)
+                image.save(output_filename, optimize=True, quality = quality_counter)
             
        else:
             with open(output_filename, "wb") as file:
@@ -122,7 +117,6 @@ def get_wikipedia_data():
                 resized_image.save(output_filename, optimize=True, quality=quality_counter)
         
        final_path = os.path.join(os.getcwd(), output_filename)
-       
        page_response = requests.get(image_page_url, headers=USER_AGENT)
        soup = BeautifulSoup(page_response.text, 'html.parser')
        body_text = soup.body.find('div', attrs={'class':'mw-body-content'}).text
@@ -133,12 +127,10 @@ def get_wikipedia_data():
        img_type = tot_alt_text.rsplit(' ',1)[1].lower()
        alt_text = f"{cleaned_alt_text} Type: {img_type}. Credits: {credits}."
        description_text = soup.body.find('a', attrs={'class':'mw-file-description'})
-       
        if description_text:
            title = description_text.get("title")
        else:
            None
-       # title = description_text.get("title") if description_text else None
         
    elif image_url.lower().endswith(".webm"):
         file_type_movie = True
@@ -146,7 +138,7 @@ def get_wikipedia_data():
 
         headers = {
             **USER_AGENT,
-            "Range": f"bytes=0-{max_bytes - 1}"
+            "Range": f"bytes=0-{max_bytes}"
             }
 
         response = requests.get(image_url, headers=headers, stream=True)
@@ -164,8 +156,6 @@ def get_wikipedia_data():
             output_file.run(overwrite_output=True)
             probe = ffmpeg.probe("feat_video_adapt.webm")
             duration_seconds = float(probe['format']['duration'])
-            audio_stream = next((stream for stream in probe['streams'] if stream['codec_type'] == 'video'), None)
-            audio_stream = next((stream for stream in probe['streams'] if stream['codec_type'] == 'audio'), None)
             os.replace("feat_video_adapt.webm", "feat_video.webm")
         
         if os.path.getsize("feat_video.webm") > 100_000_000: 
@@ -327,8 +317,6 @@ def parse_facets(text: str) -> List[Dict]:
         )
     return facets
 
-
-
 def create_post(text: str, wikipedia_data):
     image_path = wikipedia_data[0]
     alt = wikipedia_data[2]
@@ -338,12 +326,10 @@ def create_post(text: str, wikipedia_data):
     language = "en-US"
         
     if not file_type_movie:
-        with Image.open(image_path) as f:
-            width, height = f.size
-    
-        with open(image_path, "rb") as f:
-            img_bytes = f.read()
-    
+        with Image.open(image_path) as file:
+            width, height = file.size
+        with open(image_path, "rb") as file:
+            img_bytes = file.read()
         resp = requests.post(
             "https://bsky.social/xrpc/com.atproto.repo.uploadBlob",
             headers={
@@ -359,7 +345,6 @@ def create_post(text: str, wikipedia_data):
             "text": text,
             "createdAt": now,
             "langs": [language],}
-    
         post["embed"] = {
             "$type": "app.bsky.embed.images",
             "images": [{
@@ -373,9 +358,8 @@ def create_post(text: str, wikipedia_data):
             }
         
     else:        
-        with open(image_path, "rb") as f:
-            vid_bytes = f.read()
-            
+        with open(image_path, "rb") as file:
+            vid_bytes = file.read()
         resp = requests.post(
             "https://bsky.social/xrpc/com.atproto.repo.uploadBlob",
             headers={
@@ -384,17 +368,14 @@ def create_post(text: str, wikipedia_data):
             },
             data=vid_bytes,
             )
-        
         resp.raise_for_status()
         blob = resp.json()["blob"]
-        
         post = {
             "$type": "app.bsky.feed.post",
             "text": text,
             "createdAt": now,
             "langs": [language],
             }
-        
         post["embed"] = {
             "$type": "app.bsky.embed.video",
             "video": blob,
@@ -418,7 +399,10 @@ def create_post(text: str, wikipedia_data):
             "record": post,
         },
     )
-
+    
+    if file_type_movie:
+        time.sleep(180)
+    
     try:    
         resp.raise_for_status()
         
