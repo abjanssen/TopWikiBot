@@ -358,13 +358,13 @@ def parse_facets(text: str) -> List[Dict]:
         facets.append(
             {
                 "index": {
-                    "byteStart": u["start"],
-                    "byteEnd": u["end"],
+                    "byteStart": w["start"],
+                    "byteEnd": w["end"],
                 },
                 "features": [
                     {
                         "$type": "app.bsky.richtext.facet#link",
-                        "uri": u["url"],
+                        "uri": w["url"],
                     }
                 ],
             }
