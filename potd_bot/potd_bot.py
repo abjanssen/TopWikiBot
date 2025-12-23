@@ -445,7 +445,10 @@ def create_post(text: str, wikipedia_data):
         post["embed"] = {
             "$type": "app.bsky.embed.video",
             "video": blob,
-            "aspectRatio": 1412 / 1080,
+            "aspectRatio": {
+                      "width": 1920,
+                      "height": 1080
+                    },
             }
 
     if len(text) > 0:
