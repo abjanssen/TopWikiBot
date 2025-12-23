@@ -8,7 +8,6 @@ from typing import Dict, List
 from bs4 import BeautifulSoup
 from PIL import Image
 import ffmpeg
-# import ffprobe
 import cairosvg
 from io import BytesIO
 import time
@@ -389,7 +388,10 @@ def create_post(text: str, wikipedia_data):
         facets = parse_facets(post["text"])
         if facets:
             post["facets"] = facets
-
+    
+    if file_type_movie:
+        time.sleep(180)
+        
     resp = requests.post(
         "https://bsky.social/xrpc/com.atproto.repo.createRecord",
         headers={"Authorization": "Bearer " + session[1]},
@@ -399,9 +401,6 @@ def create_post(text: str, wikipedia_data):
             "record": post,
         },
     )
-    
-    if file_type_movie:
-        time.sleep(180)
     
     try:    
         resp.raise_for_status()
