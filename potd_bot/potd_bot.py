@@ -246,11 +246,13 @@ def get_wikipedia_data():
         credit_line = body_text.partition("credit")[2]
         credits = credit_line.partition("\n")[0]
         tot_alt_text = re.sub(r'\s+', ' ', body_text.partition("credit")[0]).strip()
-        cleaned_alt_text = tot_alt_text.rsplit(' ',1)[0]
-        img_type = tot_alt_text.rsplit(' ',1)[1].lower()
+        cleaned_alt_text = tot_alt_text.rsplit('.',1)[0]
+        img_type = tot_alt_text.rsplit('.',1)[1].lower()
         alt_text = cleaned_alt_text + " Type: " + img_type + ". Credits" + credits + "."
-        title_data = soup.select_one("td p")
-        title = title_data.find_all("a")[0].get_text()
+        link = soup.select_one('div[style^="padding-top"] i b a')
+        title = link.get_text(strip=True)
+        #title_data = soup.select_one("td p")
+        #title = title_data.find_all("a")[0].get_text()
         
    else:
         pass        
