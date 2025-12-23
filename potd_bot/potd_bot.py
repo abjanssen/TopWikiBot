@@ -11,6 +11,7 @@ import ffmpeg
 import cairosvg
 from io import BytesIO
 import time
+from atprotocol import AtpAgent
 
 BLUESKY_HANDLE = os.getenv("BLUESKY_HANDLE")
 BLUESKY_PASSWORD = os.getenv("BLUESKY_PASSWORD")
@@ -357,40 +358,83 @@ def create_post(text: str, wikipedia_data):
             }
         
     else:        
-        with open(image_path, "rb") as file:
-            vid_bytes = file.read()
-        resp = requests.post(
-            "https://bsky.social/xrpc/com.atproto.repo.uploadBlob",
+        # Video path from your original code
+        video_path = "feat_video.webm"
+        
+        # --- 1. Get a temporary service auth token ---
+        service_auth_resp = requests.get(
+            f"{session['server_url']}/xrpc/com.atproto.server.getServiceAuth",
+            params={
+                "aud": f"did:web:{session['dispatch_url'].host}",
+                "lxm": "com.atproto.repo.uploadBlob",
+                "exp": int(time.time()) + 60 * 30,  # 30 minutes
+            },
+            headers={"Authorization": f"Bearer {session[1]}"},
+        )
+        service_auth_resp.raise_for_status()
+        service_auth = service_auth_resp.json()
+        token = service_auth["token"]
+        
+        # --- 2. Upload video ---
+        upload_url = (
+            f"https://video.bsky.app/xrpc/app.bsky.video.uploadVideo?did={session['did']}"
+            f"&name={os.path.basename(video_path)}"
+        )
+        
+        with open(video_path, "rb") as file:
+            vid_bytes = file.read()  
+        
+        upload_resp = requests.post(
+            upload_url,
             headers={
+                "Authorization": f"Bearer {token}",
                 "Content-Type": "video/webm",
-                "Authorization": "Bearer " + session[1],
+                "Content-Length": str(os.path.getsize(video_path)),
             },
             data=vid_bytes,
-            )
-        resp.raise_for_status()
-        blob = resp.json()["blob"]
+        )
+        upload_resp.raise_for_status()
+        job_status = upload_resp.json()
+        blob = job_status.get("blob")  
+        
+        # --- 3. Poll for processing ---
+        video_agent = AtpAgent(service="https://video.bsky.app")
+        
+        while not blob:
+            status_resp = video_agent.app.bsky.video.get_job_status(job_id=job_status["jobId"])
+            status_data = status_resp["jobStatus"]
+            print("Status:", status_data["state"], status_data.get("progress", ""))
+            if "blob" in status_data and status_data["blob"]:
+                blob = status_data["blob"]
+            else:
+                time.sleep(1)  
+        
+        # --- 4. Create post ---
+        probe = ffmpeg.probe(video_path)
+        video_stream = next((s for s in probe['streams'] if s['codec_type'] == 'video'), None)
+        if video_stream:
+            width = int(video_stream['width'])
+            height = int(video_stream['height'])
+            aspect_ratio = {"width": width, "height": height}
+        else:
+            aspect_ratio = {"width": 1920, "height": 1080}  
+            
         post = {
             "$type": "app.bsky.feed.post",
-            "text": text,
-            "createdAt": now,
-            "langs": [language],
-            }
-        post["embed"] = {
-            "$type": "app.bsky.embed.video",
-            "video": blob,
-            "aspectRatio": {
-                      "width": 1920,
-                      "height": 1080
-                    },
-            }
+            "text": text,          # your text variable
+            "createdAt": now,      # your timestamp variable
+            "langs": [language],   # your language variable
+            "embed": {
+                "$type": "app.bsky.embed.video",
+                "video": blob,
+                "aspectRatio": aspect_ratio,
+            },
+        }
 
     if len(text) > 0:
         facets = parse_facets(post["text"])
         if facets:
             post["facets"] = facets
-    
-    if file_type_movie:
-        time.sleep(180)
         
     resp = requests.post(
         "https://bsky.social/xrpc/com.atproto.repo.createRecord",
