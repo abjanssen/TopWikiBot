@@ -380,42 +380,68 @@ def create_post(text: str, wikipedia_data):
     session = bsky_login_session(BLUESKY_HANDLE, BLUESKY_PASSWORD)
     now = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
     language = "en-US"
-    
-    with Image.open(image_path) as f:
-        width, height = f.size
-
-    with open(image_path, "rb") as f:
-        img_bytes = f.read()
         
-    resp = requests.post(
-        "https://bsky.social/xrpc/com.atproto.repo.uploadBlob",
-        headers={
-            "Content-Type": "image/jpg",
-            "Authorization": "Bearer " + session[1],
-        },
-        data=img_bytes,
-        ) 
-    resp.raise_for_status()
-    blob = resp.json()["blob"]
-    post = {
-        "$type": "app.bsky.feed.post",
-        "text": text,
-        "createdAt": now,
-        "langs": [language],}
-    print(3)
     if not file_type_movie:
+        print("Image post prepared")  # debug/logging
+        with Image.open(image_path) as f:
+            width, height = f.size
+    
+        with open(image_path, "rb") as f:
+            img_bytes = f.read()
+    
+        resp = requests.post(
+            "https://bsky.social/xrpc/com.atproto.repo.uploadBlob",
+            headers={
+                "Content-Type": "image/jpg",
+                "Authorization": "Bearer " + session[1],
+            },
+            data=img_bytes,
+            ) 
+        resp.raise_for_status()
+        blob = resp.json()["blob"]
+        post = {
+            "$type": "app.bsky.feed.post",
+            "text": text,
+            "createdAt": now,
+            "langs": [language],}
+    
         post["embed"] = {
-        "$type": "app.bsky.embed.images",
-        "images": [{
-            "alt": alt,
-            "image": blob,
-            "aspectRatio": {
-                "width": width,
-                "height": height
+            "$type": "app.bsky.embed.images",
+            "images": [{
+                "alt": alt,
+                "image": blob,
+                "aspectRatio": {
+                    "width": width,
+                    "height": height
+                }
+            }],
             }
-        }],
-        }
-    if file_type_movie:
+        
+    else:
+        print("Video post prepared")  # debug/logging
+        
+        with open(image_path, "rb") as f:
+            vid_bytes = f.read()
+            
+        resp = requests.post(
+            "https://bsky.social/xrpc/com.atproto.repo.uploadBlob",
+            headers={
+                "Content-Type": "image/jpg",
+                "Authorization": "Bearer " + session[1],
+            },
+            data=vid_bytes,
+            )
+        
+        resp.raise_for_status()
+        blob = resp.json()["blob"]
+        
+        post = {
+            "$type": "app.bsky.feed.post",
+            "text": text,
+            "createdAt": now,
+            "langs": [language],
+            }
+        
         post["embed"] = {
             "$type": "app.bsky.embed.video",
             "video": blob,
@@ -439,6 +465,7 @@ def create_post(text: str, wikipedia_data):
 
     try:    
         resp.raise_for_status()
+        
     except requests.exceptions.HTTPError as e:
         print("Status code:", e.response.status_code)
         print("Response headers:", e.response.headers)
