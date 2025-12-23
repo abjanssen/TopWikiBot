@@ -191,7 +191,7 @@ def get_wikipedia_data():
         print("original file size", os.path.getsize("feat_video.webm"))
         if duration_seconds > 179:
             movie_cut = True
-            input_file = ffmpeg.input("feat_video.webm", ss="00:00:00", to="00:00:10")
+            input_file = ffmpeg.input("feat_video.webm", ss="00:00:00", to="00:01:00")
             output_file = ffmpeg.output(input_file, "feat_video_adapt.webm", acodec='copy',vcodec='copy')
             output_file.run(overwrite_output=True)
             probe = ffmpeg.probe("feat_video_adapt.webm")
