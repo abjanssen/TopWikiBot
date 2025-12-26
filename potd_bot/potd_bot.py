@@ -10,6 +10,7 @@ from PIL import Image
 import ffmpeg
 import cairosvg
 from io import BytesIO
+import time
 
 BLUESKY_HANDLE = os.getenv("BLUESKY_HANDLE")
 BLUESKY_PASSWORD = os.getenv("BLUESKY_PASSWORD")
@@ -26,7 +27,7 @@ def bsky_login_session(handle: str, password: str) -> Dict:
 
 #Define function to get the date in the printable form needed
 def date_of_interest():
-    today = date.today() - timedelta(0)
+    today = date.today() - timedelta(21)
     year = today.strftime("%Y")
     month = today.strftime("%m")
     day = today.strftime("%d")
@@ -155,7 +156,6 @@ def get_wikipedia_data():
             probe = ffmpeg.probe("feat_video_adapt.webm")
             duration_seconds = float(probe['format']['duration'])
             os.replace("feat_video_adapt.webm", "feat_video.webm")
-        
         if os.path.getsize("feat_video.webm") > 100_000_000: 
             probe = ffmpeg.probe("feat_video.webm")
             video_stream = next((stream for stream in probe['streams'] if stream['codec_type'] == 'video'), None)
@@ -167,7 +167,6 @@ def get_wikipedia_data():
                 os.replace("feat_video_adapt.webm", "feat_video.webm")
         else:
             pass
-                
         if os.path.getsize("feat_video.webm") > 100_000_000: 
             probe = ffmpeg.probe("feat_video.webm")
             audio_bitrate = float(next((s for s in probe['streams'] if s['codec_type'] == 'audio'), None)['bit_rate'])
@@ -383,19 +382,52 @@ def create_post(text: str, wikipedia_data):
                 }
             }],
             }
-        
-    else:        
-        with open(image_path, "rb") as file:
-            vid_bytes = file.read()
-        resp = requests.post(
-            "https://bsky.social/xrpc/com.atproto.repo.uploadBlob",
-            headers={
-                "Content-Type": "video/webm",
-                "Authorization": "Bearer " + session[1],
+
+    else:
+        resp = requests.get(
+            "https://bsky.social/xrpc/com.atproto.server.getServiceAuth",
+            params={
+                "aud": "did:web:amanita.us-east.host.bsky.network",
+                "lxm": "com.atproto.repo.uploadBlob",
+                "exp": int(time.time() + 60 * 30)
             },
-            data=vid_bytes,
-            )
+            headers={
+                "Authorization": f"Bearer " + session[1]     }
+        )
+        request_token = resp.json()["token"]
+        file_size =  os.path.getsize(image_path)
+        resp = requests.post(
+            "https://video.bsky.app/xrpc/app.bsky.video.uploadVideo",
+            params={
+                "did": session[0],
+                "name": "feat_video.webm",
+            },
+            headers={
+                "Authorization": f"Bearer {request_token}",
+                "Content-Type": "video/webm",
+                "Content-Length": str(file_size),
+                },
+            data = open(image_path, "rb")
+        )
+        resp.json()
         resp.raise_for_status()
+        job_status = resp.json()
+        blob = job_status.get("blob")
+        job_id = job_status["jobId"]
+                
+        while not blob:
+            status_response = requests.get(
+                "https://video.bsky.app/xrpc/app.bsky.video.getJobStatus",
+                params={"jobId": job_id}
+                )
+            status_response.raise_for_status()
+    
+            status = status_response.json()['jobStatus']    
+            if status.get('blob'):
+                blob = status['blob']
+                break
+
+            time.sleep(1)
         probe = ffmpeg.probe(image_path)
         video_stream = next((s for s in probe['streams'] if s['codec_type'] == 'video'), None)
         if video_stream:
@@ -405,7 +437,6 @@ def create_post(text: str, wikipedia_data):
         else:
             aspect_ratio = {"width": 1920, "height": 1080}  
             
-        blob = resp.json()["blob"]
         post = {
             "$type": "app.bsky.feed.post",
             "text": text,
@@ -417,7 +448,7 @@ def create_post(text: str, wikipedia_data):
             "video": blob,
             "aspectRatio": aspect_ratio,
             }
-
+        
     if len(text) > 0:
         facets = parse_facets(post["text"])
         if facets:
@@ -443,3 +474,4 @@ def create_post(text: str, wikipedia_data):
 
 def main():
     create_post(text_of_message(), get_wikipedia_data())
+    
