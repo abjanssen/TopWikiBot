@@ -146,9 +146,7 @@ def get_wikipedia_data():
             for chunk in response.iter_content(chunk_size=8192):
                 file.write(chunk)
         
-        print(1)
         probe = ffmpeg.probe("feat_video.webm")
-        print(2)
         duration_seconds = float(probe['format']['duration'])
         if duration_seconds > 180:
             movie_cut = True
@@ -158,7 +156,6 @@ def get_wikipedia_data():
             probe = ffmpeg.probe("feat_video_adapt.webm")
             duration_seconds = float(probe['format']['duration'])
             os.replace("feat_video_adapt.webm", "feat_video.webm")
-        print(3)
         if os.path.getsize("feat_video.webm") > 100_000_000: 
             probe = ffmpeg.probe("feat_video.webm")
             video_stream = next((stream for stream in probe['streams'] if stream['codec_type'] == 'video'), None)
@@ -170,7 +167,6 @@ def get_wikipedia_data():
                 os.replace("feat_video_adapt.webm", "feat_video.webm")
         else:
             pass
-        print(4)        
         if os.path.getsize("feat_video.webm") > 100_000_000: 
             probe = ffmpeg.probe("feat_video.webm")
             audio_bitrate = float(next((s for s in probe['streams'] if s['codec_type'] == 'audio'), None)['bit_rate'])
@@ -388,7 +384,6 @@ def create_post(text: str, wikipedia_data):
             }
 
     else:
-        print("CODE5")
         resp = requests.get(
             "https://bsky.social/xrpc/com.atproto.server.getServiceAuth",
             params={
@@ -401,8 +396,6 @@ def create_post(text: str, wikipedia_data):
         )
         request_token = resp.json()["token"]
         file_size =  os.path.getsize(image_path)
-        
-        print("CODE6")
         resp = requests.post(
             "https://video.bsky.app/xrpc/app.bsky.video.uploadVideo",
             params={
@@ -418,7 +411,6 @@ def create_post(text: str, wikipedia_data):
         )
         resp.json()
         resp.raise_for_status()
-        print("CODE7")
         job_status = resp.json()
         blob = job_status.get("blob")
         job_id = job_status["jobId"]
@@ -430,18 +422,13 @@ def create_post(text: str, wikipedia_data):
                 )
             status_response.raise_for_status()
     
-            status = status_response.json()['jobStatus']
-            print(f"Status: {status['state']} {status.get('progress', '')}")
-    
+            status = status_response.json()['jobStatus']    
             if status.get('blob'):
                 blob = status['blob']
-                blob
                 break
 
             time.sleep(1)
-        print(8)
         probe = ffmpeg.probe(image_path)
-        print(9)
         video_stream = next((s for s in probe['streams'] if s['codec_type'] == 'video'), None)
         if video_stream:
             width = int(video_stream['width'])
@@ -450,7 +437,6 @@ def create_post(text: str, wikipedia_data):
         else:
             aspect_ratio = {"width": 1920, "height": 1080}  
             
-        # blob = resp.json()["blob"]
         post = {
             "$type": "app.bsky.feed.post",
             "text": text,
@@ -463,7 +449,6 @@ def create_post(text: str, wikipedia_data):
             "aspectRatio": aspect_ratio,
             }
         
-
     if len(text) > 0:
         facets = parse_facets(post["text"])
         if facets:
