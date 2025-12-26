@@ -418,7 +418,7 @@ def create_post(text: str, wikipedia_data):
         )
         resp.json()
         resp.raise_for_status()
-        print("CODE7)
+        print("CODE7")
         job_status = resp.json()
         blob = job_status.get("blob")
         job_id = job_status["jobId"]
