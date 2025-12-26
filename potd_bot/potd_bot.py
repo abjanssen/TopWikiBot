@@ -388,7 +388,7 @@ def create_post(text: str, wikipedia_data):
     else:
         upload_url = "https://video.bsky.app/xrpc/app.bsky.video.uploadVideo"
         params = {
-            "did": session['did'],
+            "did": session[0],
             "name": os.path.basename(image_path)
             }
         
