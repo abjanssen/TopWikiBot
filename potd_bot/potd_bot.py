@@ -435,6 +435,7 @@ def create_post(text: str, wikipedia_data):
     
             if status.get('blob'):
                 blob = status['blob']
+                blob
                 break
 
             time.sleep(1)
@@ -449,7 +450,7 @@ def create_post(text: str, wikipedia_data):
         else:
             aspect_ratio = {"width": 1920, "height": 1080}  
             
-        blob = resp.json()["blob"]
+        # blob = resp.json()["blob"]
         post = {
             "$type": "app.bsky.feed.post",
             "text": text,
