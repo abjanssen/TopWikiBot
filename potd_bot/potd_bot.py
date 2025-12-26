@@ -52,7 +52,8 @@ def get_wikipedia_data():
    file_type_movie = False
    movie_cut = False
    current_year, current_month, current_day = date_of_interest()[1:4]
-   day_isoformat = "{}-{}-{}".format(current_year, current_month, current_day)
+   #day_isoformat = "{}-{}-{}".format(current_year, current_month, current_day)
+   day_isoformat = "{}-{}-{}".format(2025, 12, 5)
    params = {
        "action": "query",
        "format": "json",
