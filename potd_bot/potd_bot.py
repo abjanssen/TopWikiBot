@@ -10,6 +10,7 @@ from PIL import Image
 import ffmpeg
 import cairosvg
 from io import BytesIO
+import time
 
 BLUESKY_HANDLE = os.getenv("BLUESKY_HANDLE")
 BLUESKY_PASSWORD = os.getenv("BLUESKY_PASSWORD")
@@ -383,19 +384,50 @@ def create_post(text: str, wikipedia_data):
                 }
             }],
             }
+
+    else:
+        upload_url = "https://video.bsky.app/xrpc/app.bsky.video.uploadVideo"
+        params = {
+            "did": session['did'],
+            "name": os.path.basename(image_path)
+            }
         
-    else:        
+        file_size =  os.path.getsize(image_path)
         with open(image_path, "rb") as file:
-            vid_bytes = file.read()
-        resp = requests.post(
-            "https://bsky.social/xrpc/com.atproto.repo.uploadBlob",
-            headers={
-                "Content-Type": "video/webm",
+            headers = {
                 "Authorization": "Bearer " + session[1],
-            },
-            data=vid_bytes,
-            )
-        resp.raise_for_status()
+                "Content-Type": "video/webm",
+                "Content-Length": str(file_size)
+                }
+            
+            upload_response = requests.post(
+                upload_url,
+                params=params,
+                headers=headers,
+                data=file
+                )
+            upload_response.raise_for_status()
+            
+        job_status = upload_response.json()
+        blob = job_status.get("blob")
+        job_id = job_status["jobId"]
+                
+        while not blob:
+            status_response = requests.get(
+                "https://video.bsky.app/xrpc/app.bsky.video.getJobStatus",
+                params={"jobId": job_id}
+                )
+            status_response.raise_for_status()
+    
+            status = status_response.json()['jobStatus']
+            print(f"Status: {status['state']} {status.get('progress', '')}")
+    
+            if status.get('blob'):
+                blob = status['blob']
+                break
+
+            time.sleep(1)
+ 
         probe = ffmpeg.probe(image_path)
         video_stream = next((s for s in probe['streams'] if s['codec_type'] == 'video'), None)
         if video_stream:
@@ -417,6 +449,7 @@ def create_post(text: str, wikipedia_data):
             "video": blob,
             "aspectRatio": aspect_ratio,
             }
+        
 
     if len(text) > 0:
         facets = parse_facets(post["text"])
