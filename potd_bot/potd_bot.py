@@ -146,7 +146,9 @@ def get_wikipedia_data():
             for chunk in response.iter_content(chunk_size=8192):
                 file.write(chunk)
         
+        print(1)
         probe = ffmpeg.probe("feat_video.webm")
+        print(2)
         duration_seconds = float(probe['format']['duration'])
         if duration_seconds > 180:
             movie_cut = True
@@ -156,7 +158,7 @@ def get_wikipedia_data():
             probe = ffmpeg.probe("feat_video_adapt.webm")
             duration_seconds = float(probe['format']['duration'])
             os.replace("feat_video_adapt.webm", "feat_video.webm")
-        
+        print(3)
         if os.path.getsize("feat_video.webm") > 100_000_000: 
             probe = ffmpeg.probe("feat_video.webm")
             video_stream = next((stream for stream in probe['streams'] if stream['codec_type'] == 'video'), None)
@@ -168,7 +170,7 @@ def get_wikipedia_data():
                 os.replace("feat_video_adapt.webm", "feat_video.webm")
         else:
             pass
-                
+        print(4)        
         if os.path.getsize("feat_video.webm") > 100_000_000: 
             probe = ffmpeg.probe("feat_video.webm")
             audio_bitrate = float(next((s for s in probe['streams'] if s['codec_type'] == 'audio'), None)['bit_rate'])
@@ -427,8 +429,9 @@ def create_post(text: str, wikipedia_data):
                 break
 
             time.sleep(1)
- 
+        print(6)
         probe = ffmpeg.probe(image_path)
+        print(8)
         video_stream = next((s for s in probe['streams'] if s['codec_type'] == 'video'), None)
         if video_stream:
             width = int(video_stream['width'])
