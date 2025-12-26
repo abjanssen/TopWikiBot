@@ -388,29 +388,38 @@ def create_post(text: str, wikipedia_data):
             }
 
     else:
-        upload_url = "https://video.bsky.app/xrpc/app.bsky.video.uploadVideo"
-        params = {
-            "did": session[0],
-            "name": os.path.basename(image_path)
-            }
-        
+        print("CODE5")
+        resp = requests.get(
+            "https://bsky.social/xrpc/com.atproto.server.getServiceAuth",
+            params={
+                "aud": "did:web:amanita.us-east.host.bsky.network",
+                "lxm": "com.atproto.repo.uploadBlob",
+                "exp": int(time.time() + 60 * 30)
+            },
+            headers={
+                "Authorization": f"Bearer " + session[1]     }
+        )
+        request_token = resp.json()["token"]
         file_size =  os.path.getsize(image_path)
-        with open(image_path, "rb") as file:
-            headers = {
-                "Authorization": "Bearer " + session[1],
+        
+        print("CODE6")
+        resp = requests.post(
+            "https://video.bsky.app/xrpc/app.bsky.video.uploadVideo",
+            params={
+                "did": session[0],
+                "name": "feat_video.webm",
+            },
+            headers={
+                "Authorization": f"Bearer {request_token}",
                 "Content-Type": "video/webm",
-                "Content-Length": str(file_size)
-                }
-            
-            upload_response = requests.post(
-                upload_url,
-                params=params,
-                headers=headers,
-                data=file
-                )
-            upload_response.raise_for_status()
-            
-        job_status = upload_response.json()
+                "Content-Length": str(file_size),
+                },
+            data = open(image_path, "rb")
+        )
+        resp.json()
+        resp.raise_for_status()
+        print("CODE7)
+        job_status = resp.json()
         blob = job_status.get("blob")
         job_id = job_status["jobId"]
                 
@@ -429,9 +438,9 @@ def create_post(text: str, wikipedia_data):
                 break
 
             time.sleep(1)
-        print(6)
-        probe = ffmpeg.probe(image_path)
         print(8)
+        probe = ffmpeg.probe(image_path)
+        print(9)
         video_stream = next((s for s in probe['streams'] if s['codec_type'] == 'video'), None)
         if video_stream:
             width = int(video_stream['width'])
@@ -479,3 +488,4 @@ def create_post(text: str, wikipedia_data):
 
 def main():
     create_post(text_of_message(), get_wikipedia_data())
+    
