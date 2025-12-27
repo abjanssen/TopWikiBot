@@ -124,6 +124,7 @@ def fix_url_format(url):
     
 #Define function to parse mentions in the message text into facets
 def parse_mentions(text: str) -> List[Dict]:
+    spans = []
     mention_regex = rb"[$|\W](@([a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)"
     text_bytes = text.encode("UTF-8")
     for m in re.finditer(mention_regex, text_bytes):
@@ -138,6 +139,7 @@ def parse_mentions(text: str) -> List[Dict]:
 
 #Define function to parse URLs in the message text into facets
 def parse_urls(text: str) -> List[Dict]:
+    spans = []
     url_regex = rb"[$|\W](https?:\/\/(www\.)?[-a-zA-Z0-9@:%._\+~#=]{1,256}\.[a-zA-Z0-9()]{1,6}\b([-a-zA-Z0-9()@:%_\+.~#?&//=]*[-a-zA-Z0-9@%_\+~#//=])?)"
     text_bytes = text.encode("UTF-8")
     for m in re.finditer(url_regex, text_bytes):
@@ -183,6 +185,7 @@ def get_embed_ref(pds_url: str, ref_uri: str) -> Dict:
         
 #Define function to turn facets into bluesky objects text and return list of bluesky objects
 def parse_facets(text: str) -> List[Dict]:
+    facets = []
     for m in parse_mentions(text):
         resp = requests.get(
             "https://bsky.social/xrpc/com.atproto.identity.resolveHandle",

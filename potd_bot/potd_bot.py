@@ -11,6 +11,7 @@ import ffmpeg
 import cairosvg
 from io import BytesIO
 import time
+from zoneinfo import ZoneInfo
 
 BLUESKY_HANDLE = os.getenv("BLUESKY_HANDLE")
 BLUESKY_PASSWORD = os.getenv("BLUESKY_PASSWORD")
