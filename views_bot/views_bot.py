@@ -27,6 +27,13 @@ def date_of_interest():
 
 #Define the function that returns the wikipedia data needed for the post
 def get_wikipedia_data(nr):
+    list_top_pages = []
+    list_top_views = []
+    list_top_titles = []
+    page_picture_url = []
+    list_picture_urls = []
+    list_most_viewed_urls = []
+    
     counter = 0
     language = "en"
     year, month, day = date_of_interest()[1:4]
