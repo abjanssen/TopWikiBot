@@ -76,7 +76,7 @@ def get_wikipedia_data():
             image = Image.open(BytesIO(png_data))
             ratio = image.width / image.height
             new_height = int(new_width / ratio)
-            image = image.resize(new_width, new_height)
+            image = image.resize((new_width, new_height))
             if image.mode in ("RGBA", "LA"):
                 bg = Image.new("RGB", image.size, (255, 255, 255))
                 bg.paste(image, mask=image.split()[-1])
@@ -94,7 +94,7 @@ def get_wikipedia_data():
             width, height = image.size
             ratio = width / height
             new_height = int(new_width / ratio)
-            resized_image = image.resize(new_width, new_height)
+            resized_image = image.resize((new_width, new_height))
             resized_image.save(output_filename, optimize=True, quality=quality_counter)
             while os.path.getsize(output_filename) > 1_000_000:
                 quality_counter -= 1
