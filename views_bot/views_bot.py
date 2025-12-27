@@ -18,36 +18,15 @@ def bsky_login_session(handle: str, password: str) -> Dict:
     resp = requests.post(
         "https://bsky.social/xrpc/com.atproto.server.createSession",
         json={"identifier": handle, "password": password})
-    resp.raise_for_status()
-    resp_data = resp.json()
-    return(resp_data["did"], resp_data["accessJwt"])
+    return(resp.json()["did"], resp.json()["accessJwt"])
 
 #Define function to get the date in the printable form needed
 def date_of_interest():
-    dateofinterest = date.today() - timedelta(days=1)
-    year = dateofinterest.strftime("%Y")
-    month = dateofinterest.strftime("%m")
-    day = dateofinterest.strftime("%d")
-    day_nonzero = dateofinterest.strftime("%-e")
-    
-    specified_date = datetime(int(year), int(month), int(day))
-    
-    day_name = specified_date.strftime('%A')
-    month_name = specified_date.strftime('%B')
-    
-    print_date = """{} {} {} {}""".format(day_name, day_nonzero, month_name, year)
-    
-    return(print_date, year, month, day)
+    today = date.today() - timedelta(1)
+    return today.strftime('%A %-e %B %Y'), today.strftime('%Y'), today.strftime('%m'), today.strftime('%d')
 
 #Define the function that returns the wikipedia data needed for the post
 def get_wikipedia_data(nr):
-    list_top_pages = []
-    list_top_views = []
-    list_top_titles = []
-    page_picture_url = []
-    list_picture_urls = []
-    list_most_viewed_urls = []
-    
     counter = 0
     language = "en"
     year, month, day = date_of_interest()[1:4]
@@ -145,7 +124,6 @@ def fix_url_format(url):
     
 #Define function to parse mentions in the message text into facets
 def parse_mentions(text: str) -> List[Dict]:
-    spans = []
     mention_regex = rb"[$|\W](@([a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)"
     text_bytes = text.encode("UTF-8")
     for m in re.finditer(mention_regex, text_bytes):
@@ -153,14 +131,13 @@ def parse_mentions(text: str) -> List[Dict]:
             {
                 "start": m.start(1),
                 "end": m.end(1),
-                "handle": m.group(1)[1:].decode("UTF-8"),
+                "handle": m.group(1)[1:].decode("UTF-8")
             }
         )
     return spans
 
 #Define function to parse URLs in the message text into facets
 def parse_urls(text: str) -> List[Dict]:
-    spans = []
     url_regex = rb"[$|\W](https?:\/\/(www\.)?[-a-zA-Z0-9@:%._\+~#=]{1,256}\.[a-zA-Z0-9()]{1,6}\b([-a-zA-Z0-9()@:%_\+.~#?&//=]*[-a-zA-Z0-9@%_\+~#//=])?)"
     text_bytes = text.encode("UTF-8")
     for m in re.finditer(url_regex, text_bytes):
@@ -168,7 +145,7 @@ def parse_urls(text: str) -> List[Dict]:
             {
                 "start": m.start(1),
                 "end": m.end(1),
-                "url": m.group(1).decode("UTF-8"),
+                "url": m.group(1).decode("UTF-8")
             }
         )
     return spans
@@ -192,40 +169,33 @@ def parse_uri(uri: str) -> Dict:
         
 #not sure why this is needed for now, but the function is needed it seems   
 def get_embed_ref(pds_url: str, ref_uri: str) -> Dict:
-    uri_parts = parse_uri(ref_uri)
     resp = requests.get(
         "https://bsky.social/xrpc/com.atproto.repo.getRecord",
-        params=uri_parts,
+        params=parse_uri(ref_uri),
     )
-    print(resp.json())
-    resp.raise_for_status()
-    record = resp.json()
-
     return {
         "$type": "app.bsky.embed.record",
         "record": {
-            "uri": record["uri"],
-            "cid": record["cid"],
-        },
+            "uri": resp.json()["uri"],
+            "cid": resp.json()["cid"]
+        }
     }
         
 #Define function to turn facets into bluesky objects text and return list of bluesky objects
 def parse_facets(text: str) -> List[Dict]:
-    facets = []
     for m in parse_mentions(text):
         resp = requests.get(
             "https://bsky.social/xrpc/com.atproto.identity.resolveHandle",
             params={"handle": m["handle"]},)
         if resp.status_code == 400:
             continue
-        did = resp.json()["did"]
         facets.append(
             {
                 "index": {
                     "byteStart": m["start"],
-                    "byteEnd": m["end"],
+                    "byteEnd": m["end"]
                 },
-                "features": [{"$type": "app.bsky.richtext.facet#mention", "did": did}],
+                "features": [{"$type": "app.bsky.richtext.facet#mention", "did": resp.json()["did"]}]
             }
         )
     for u in parse_urls(text):
@@ -233,14 +203,14 @@ def parse_facets(text: str) -> List[Dict]:
             {
                 "index": {
                     "byteStart": u["start"],
-                    "byteEnd": u["end"],
+                    "byteEnd": u["end"]
                 },
                 "features": [
                     {
                         "$type": "app.bsky.richtext.facet#link",
-                        "uri": u["url"],
+                        "uri": u["url"]
                     }
-                ],
+                ]
             }
         )
     return facets
@@ -251,17 +221,14 @@ def fetch_embed_url_card() -> Dict:
     wikipedia_data = get_wikipedia_data(1)
     list_most_viewed_urls = wikipedia_data[2]
     url = fix_url_format(list_most_viewed_urls[0])
-
-    image_mimetype = "image/png"
     
     card = {
         "uri": url,
         "title": "",
-        "description": "",
+        "description": ""
     }
 
     resp = requests.get(url, headers = USER_AGENT)
-    resp.raise_for_status()
     soup = BeautifulSoup(resp.text, "html.parser")
 
     title_tag = soup.find("meta", property="og:title")
@@ -279,12 +246,10 @@ def fetch_embed_url_card() -> Dict:
         if "://" not in img_url:
             img_url = url + img_url
         resp = requests.get(img_url,headers = USER_AGENT)
-        resp.raise_for_status()
-
         blob_resp = requests.post(
             "https://bsky.social/xrpc/com.atproto.repo.uploadBlob",
             headers={
-                "Content-Type": image_mimetype,
+                "Content-Type": "image/png",
                 "Authorization": "Bearer " + accessJwt,
             },
             data=resp.content,
@@ -299,7 +264,7 @@ def fetch_embed_url_card() -> Dict:
                 response = requests.get(image_tag["content"], stream=True, headers = USER_AGENT)
                 file.write(response.content)
                 image = Image.open(file)
-                if image.mode in ("RGBA", "P"):  # P is paletted PNG
+                if image.mode in ("RGBA", "P"): 
                     image = image.convert("RGB")
                 width, height = image.size
                 new_width = 2000
@@ -316,7 +281,7 @@ def fetch_embed_url_card() -> Dict:
                     blob_resp = requests.post(
                         "https://bsky.social/xrpc/com.atproto.repo.uploadBlob",
                         headers={
-                            "Content-Type": image_mimetype,
+                            "Content-Type": "image/png",
                             "Authorization": "Bearer " + accessJwt,
                             },
                         data=img_bytes,
@@ -328,35 +293,32 @@ def fetch_embed_url_card() -> Dict:
         "external": card,
         }
 
-
-
 def create_post(text: str):
     session = bsky_login_session(BLUESKY_HANDLE, BLUESKY_PASSWORD)
-    now = datetime.now(ZoneInfo("Europe/Zurich")).isoformat()
-    language = "en-US"
-    facets = parse_facets(text)
-    embed_url_card = fetch_embed_url_card()
-    
-    post = {
-        "$type": "app.bsky.feed.post",
-        "text": text,
-        "createdAt": now,
-        "langs": [language],
-        "facets": facets,
-        "embed": embed_url_card,
-        }
-
     resp = requests.post(
         "https://bsky.social/xrpc/com.atproto.repo.createRecord",
         headers={"Authorization": "Bearer " + session[1]},
         json={
             "repo": session[0],
             "collection": "app.bsky.feed.post",
-            "record": post,
-        },
+            "record": {
+                "$type": "app.bsky.feed.post",
+                "text": text,
+                "createdAt": datetime.now(ZoneInfo("Europe/Zurich")).isoformat(),
+                "langs": ["en-US"],
+                "facets": parse_facets(text),
+                "embed": fetch_embed_url_card()
+                }
+        }
     )
-    resp.raise_for_status()
-
+    
+    try:    
+        resp.raise_for_status()
+        
+    except requests.exceptions.HTTPError as e:
+        print("Status code:", e.response.status_code)
+        print("Response headers:", e.response.headers)
+        print("Response body:", e.response.text)
 
 def main():
     create_post(text_of_message(3))

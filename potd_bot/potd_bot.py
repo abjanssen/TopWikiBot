@@ -312,7 +312,7 @@ def create_post(text: str, wikipedia_data):
         post = {
             "$type": "app.bsky.feed.post",
             "text": text,
-            "createdAt": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
+            "createdAt": datetime.now(ZoneInfo("Europe/Zurich")).isoformat(),
             "langs": ["en-US"]}
         post["embed"] = {
             "$type": "app.bsky.embed.images",
@@ -376,7 +376,7 @@ def create_post(text: str, wikipedia_data):
         post = {
             "$type": "app.bsky.feed.post",
             "text": text,
-            "createdAt": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
+            "createdAt": datetime.now(ZoneInfo("Europe/Zurich")).isoformat(),
             "langs": ["en-US"],
             "embed": {
                 "$type": "app.bsky.embed.video",
