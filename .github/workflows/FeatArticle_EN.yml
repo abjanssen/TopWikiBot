@@ -21,10 +21,10 @@ jobs:
     - name: Install dependencies
       run: |
         python -m pip install --upgrade pip
-        if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
+        if [ -f featarticle_bot/requirements_featarticle.txt ]; then pip install -r featarticle_bot/requirements_featarticle.txt; fi
     - name: Post featured article post to Bluesky
       run: |
-        bash featarticle_run.sh
+        bash featarticle_bot/featarticle_run.sh
       env:
          BLUESKY_HANDLE: ${{secrets.BLUESKY_HANDLE}}
          BLUESKY_PASSWORD: ${{secrets.BLUESKY_PASSWORD}}
