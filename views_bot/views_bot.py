@@ -120,6 +120,8 @@ def text_of_message(nr):
        if counter == nr:
            break
        counter += 1
+   
+   print_message = re.sub(r'\n{3,}', '\n\n', print_message)
    return(print_message)
 
 def fix_url_format(url):

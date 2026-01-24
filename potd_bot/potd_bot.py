@@ -224,6 +224,8 @@ def text_of_message():
        print_message = f"""The Picture of the Day of {date_it} on @wikipedia.org is: {title}.\n\nCredits{credits}."""
    elif movie_cut:
        print_message = f"""The Picture of the Day of {date_it} on @wikipedia.org is: {title}.\n\nCredits{credits}.\n\nThis is a snippet, view the full length original on Wikipedia."""
+   
+   print_message = re.sub(r'\n{3,}', '\n\n', print_message)
    return(print_message)
 
 #Define function to parse mentions in the message text into facets
