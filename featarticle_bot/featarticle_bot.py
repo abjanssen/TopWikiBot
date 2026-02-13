@@ -67,6 +67,8 @@ def text_of_message():
            print_message = print_message + addition + "."
        else:
            break
+           
+   print_message = re.sub(r'\n{3,}', '\n\n', print_message)
 
    return(print_message)
 
