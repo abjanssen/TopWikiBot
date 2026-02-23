@@ -183,8 +183,10 @@ def get_wikipedia_data():
         title = link.get_text(strip=True)        
     
    else:
+        print(resp.headers)
         print(image_url)
         print(is_image_url(image_url))
+        print(resp.headers.get('Content-Type', ''))
         raise Exception("Unknown media extension")
         
    return(final_path, title, alt_text, credits, img_type, file_type_movie, movie_cut, image_url)
