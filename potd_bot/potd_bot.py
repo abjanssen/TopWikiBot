@@ -184,6 +184,7 @@ def get_wikipedia_data():
     
    else:
         print(image_url)
+        is_image_url(image_url)
         raise Exception("Unknown media extension")
         
    return(final_path, title, alt_text, credits, img_type, file_type_movie, movie_cut, image_url)
