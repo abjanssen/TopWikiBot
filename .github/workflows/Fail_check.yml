@@ -1,7 +1,7 @@
 name: Failure check
 on:
-  schedule:
-    - cron: "30 13-23 * * *"
+#  schedule:
+#    - cron: "30 13-23 * * *"
   workflow_dispatch:
 jobs:
   check-and-retry:
