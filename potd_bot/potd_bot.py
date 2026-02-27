@@ -60,7 +60,7 @@ def get_wikipedia_data():
        "iiprop": "url",
        "titles": filename
        }
-   resp = requests.Session().get(url = "https://en.wikipedia.org/w/api.php", params=params, headers = USER_AGENT)
+   resp = requests.Session().get(url = "https://en.wikipedia.org/w/api.php", params=params, headers = USER_AGENT, allow_redirects=True)
    page = next(iter(resp.json()["query"]["pages"].values()))
    image_info = page["imageinfo"][0]
    image_url = image_info["url"]
