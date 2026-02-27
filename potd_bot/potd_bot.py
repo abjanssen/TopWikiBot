@@ -30,13 +30,6 @@ def date_of_interest():
     return today.strftime('%A %-e %B %Y'), today.strftime('%Y'), today.strftime('%m'), today.strftime('%d')
 
 # Detect if URL is image
-#def is_image_url(url):
-#    try:
-#        resp = requests.head(url, headers = USER_AGENT)
-#        return resp.headers.get('Content-Type', '').startswith('image/')
-#    except requests.RequestException:
-#        return False
-
 def is_image_url(url):
     ext = os.path.splitext(url.split('?')[0])[1].lower()
     return ext in {'.jpg', '.png', '.gif', '.svg', '.webp', '.tiff', '.jpeg'}
@@ -187,10 +180,6 @@ def get_wikipedia_data():
         title = link.get_text(strip=True)        
     
    else:
-        print(resp.headers)
-        print(image_url)
-        print(is_image_url(image_url))
-        print(resp.headers.get('Content-Type', ''))
         raise Exception("Unknown media extension")
         
    return(final_path, title, alt_text, credits, img_type, file_type_movie, movie_cut, image_url)
