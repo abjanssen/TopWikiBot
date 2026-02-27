@@ -31,10 +31,10 @@ jobs:
             CREATED_AT=$(echo "$RUN_INFO" | jq -r '.createdAt')
             ATTEMPT=$(echo "$RUN_INFO" | jq -r '.attempt')
 
+            echo "Creation: $CREATED_AT"
             echo "Run ID: $RUN_ID"
             echo "Status: $STATUS"
             echo "Conclusion: $CONCLUSION"
-            echo "Creation: $CREATED_AT"
             echo "Attempt: $ATTEMPT"
 
             RUN_DATE=$(date -u -d "$CREATED_AT" +%Y-%m-%d)
@@ -55,9 +55,9 @@ jobs:
             fi
 
             if [ "$CONCLUSION" = "failure" ]; then
-              echo "Conclusion check passed."
-            else
               echo "Conclusion check failed. CONCLUSION=$CONCLUSION"
+            else
+              echo "Conclusion check passed."
               continue
             fi
 
