@@ -1,7 +1,7 @@
 name: Failure check
 on:
-##  schedule:
-##    - cron: "30 13-23 * * *"
+#  schedule:
+#    - cron: "30 13-23 * * *"
   workflow_dispatch:
 jobs:
   check-and-retry:
@@ -10,10 +10,10 @@ jobs:
       actions: write
       contents: read
     steps:
-        - name: Checkout
+      - name: Checkout
         uses: actions/checkout@v4
-        
-        - name: Check latest workflow runs
+         
+      - name: Check latest workflow runs
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
