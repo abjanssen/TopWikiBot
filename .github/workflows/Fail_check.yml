@@ -18,6 +18,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           for WORKFLOW_NAME in "Daily Featured Article Post" "Daily Picture of the Day Post" "Daily Views Post"; do
+            echo ""
             echo $WORKFLOW_NAME
             RUN_INFO=$(gh run list \
               --workflow "$WORKFLOW_NAME" \
@@ -69,5 +70,6 @@ jobs:
 
             echo "Failed run detected."
             echo "Script failed: $WORKFLOW_NAME"
+            echo "RERUNNING $WORKFLOW_NAME"
             gh run rerun "$RUN_ID"
           done
