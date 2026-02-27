@@ -1,0 +1,70 @@
+name: Failure check
+on:
+  schedule:
+    - cron: "30 13-23 * * *"
+  workflow_dispatch:
+jobs:
+  check-and-retry:
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - name: Check latest workflow runs
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          for WORKFLOW_NAME in "Daily Featured Article Post" "Daily Picture of the Day Post" "Daily Views Post"; do
+            echo $WORKFLOW_NAME
+            RUN_INFO=$(gh run list \
+              --workflow "$WORKFLOW_NAME" \
+              --limit 1 \
+              --json databaseId,status,conclusion,createdAt,attempt \
+              --jq '.[0]')
+            RUN_ID=$(echo "$RUN_INFO" | jq -r '.databaseId')
+            STATUS=$(echo "$RUN_INFO" | jq -r '.status')
+            CONCLUSION=$(echo "$RUN_INFO" | jq -r '.conclusion')
+            CREATED_AT=$(echo "$RUN_INFO" | jq -r '.createdAt')
+            ATTEMPT=$(echo "$RUN_INFO" | jq -r '.attempt')
+
+            echo "Run ID: $RUN_ID"
+            echo "Status: $STATUS"
+            echo "Conclusion: $CONCLUSION"
+            echo "Creation: $CREATED_AT"
+            echo "Attempt: $ATTEMPT"
+
+            RUN_DATE=$(date -u -d "$CREATED_AT" +%Y-%m-%d)
+            TODAY=$(date -u +%Y-%m-%d)
+
+            if [ "$RUN_DATE" = "$TODAY" ]; then
+              echo "Date check passed."
+            else
+              echo "Date check failed. RUN_DATE=$RUN_DATE"
+              continue
+            fi
+
+            if [ "$STATUS" = "completed" ]; then
+              echo "Status check passed."
+            else
+              echo "Status check failed. STATUS=$STATUS"
+              continue
+            fi
+
+            if [ "$CONCLUSION" = "failure" ]; then
+              echo "Conclusion check passed."
+            else
+              echo "Conclusion check failed. CONCLUSION=$CONCLUSION"
+              continue
+            fi
+
+            if [ "$ATTEMPT" -lt 10 ]; then
+              echo "Attempt check passed."
+            else
+              echo "Attempt number too high. ATTEMPT=$ATTEMPT"
+              continue
+            fi
+
+            echo "Failed run detected."
+            echo "Script failed: $WORKFLOW_NAME"
+            gh run rerun "$RUN_ID"
+          done
