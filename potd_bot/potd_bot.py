@@ -113,15 +113,6 @@ def get_wikipedia_data():
            title = description_text.get("title")
        else:
            title = ""
-           
-  #if extension == "gif":
-  #  response = requests.get(image_url, stream=True, headers=USER_AGENT)
-  #  with open("feat_picture_resized.gif", "wb") as f:
-  #      f.write(response.content)
-  ##  image = Image.open("feat_picture_resized.gif")
-   # width, height = image.size
-   # image = image.resize((width, height), Image.LANCZOS)
-   # image.save("output.gif", optimize=True)
         
    elif image_url.lower().endswith(".webm") or image_url.lower().endswith(".gif"):
         file_type_movie = True
@@ -140,9 +131,7 @@ def get_wikipedia_data():
                 f.write(chunk)
         
         probe = ffmpeg.probe(file)
-        print(probe)
         duration_seconds = float(probe['format']['duration'])
-        print(duration_seconds)
         
         if duration_seconds > 180:
             movie_cut = True
@@ -188,17 +177,29 @@ def get_wikipedia_data():
         cleaned_alt_text = tot_alt_text.rsplit(' ',1)[0]
         img_type = tot_alt_text.rsplit('.',1)[1].lower()
         alt_text = cleaned_alt_text + " Type: " + img_type + ". Credits" + credits + "."
-        link = soup.select_one('div[style^="padding-top"] i b a')
+        
+        if extension == "webm":
+            link = soup.select_one('div[style^="padding-top"] i b a')
+            if link:
+                title = link.get_text(strip=True)
+            else:
+                title = ""      
+
+        elif extension == "gif":
+                   description_text = soup.body.find('a', attrs={'class':'mw-file-description'})
+                   if description_text:
+                       title = description_text.get("title")
+                   else:
+                       title = ""
+        else:
+            raise Exception("Error in video extraction code")
+                
         print("FILE SIZE")
         print(os.path.getsize(file))
-        if link:
-            title = link.get_text(strip=True)
-        else:
-            title = ""      
-    
+                   
    else:
         raise Exception("Unknown media extension")
-        
+                
    return(final_path, title, alt_text, credits, img_type, file_type_movie, movie_cut, image_url)
 
 #Define seperate get_url to shorten script
