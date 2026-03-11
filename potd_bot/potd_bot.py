@@ -32,7 +32,7 @@ def date_of_interest():
 # Detect if URL is image
 def is_image_url(url):
     ext = os.path.splitext(url.split('?')[0])[1].lower()
-    return ext in {'.jpg', '.png', '.gif', '.svg', '.webp', '.tiff', '.jpeg'}
+    return ext in {'.jpg', '.png', '.svg', '.webp', '.tiff', '.jpeg'}
     
 #Define the function that returns the wikipedia data needed for the post
 def get_wikipedia_data():
@@ -67,7 +67,6 @@ def get_wikipedia_data():
    new_width = 2000
      
    if is_image_url(image_url):
-       
        if "svg" in extension:
             response = requests.get(image_url, stream=True, headers = USER_AGENT)
             png_data = cairosvg.svg2png(bytestring=response.content)
@@ -113,8 +112,17 @@ def get_wikipedia_data():
            title = description_text.get("title")
        else:
            None
+           
+  #if extension == "gif":
+  #  response = requests.get(image_url, stream=True, headers=USER_AGENT)
+  #  with open("feat_picture_resized.gif", "wb") as f:
+  #      f.write(response.content)
+  ##  image = Image.open("feat_picture_resized.gif")
+   # width, height = image.size
+   # image = image.resize((width, height), Image.LANCZOS)
+   # image.save("output.gif", optimize=True)
         
-   elif image_url.lower().endswith(".webm"):
+   elif image_url.lower().endswith(".webm") or image_url.lower().endswith(".gif"):
         file_type_movie = True
         max_bytes = 25 * 5 * 1024 * 1024  
 
@@ -124,49 +132,52 @@ def get_wikipedia_data():
             }
 
         response = requests.get(image_url, headers=headers, stream=True)
-
-        with open("feat_video.webm", "wb") as file:
+        file = f"feat_video.{extension}"
+        file_adapt = f"feat_video_adapt.{extension}"
+        with open(file, "wb") as f:
             for chunk in response.iter_content(chunk_size=8192):
-                file.write(chunk)
+                f.write(chunk)
         
-        probe = ffmpeg.probe("feat_video.webm")
+        probe = ffmpeg.probe(file)
+        print(probe)
         duration_seconds = float(probe['format']['duration'])
+        print(duration_seconds)
         
         if duration_seconds > 180:
             movie_cut = True
-            input_file = ffmpeg.input("feat_video.webm", ss="00:00:00", to="00:03:00")
-            output_file = ffmpeg.output(input_file, "feat_video_adapt.webm", acodec='copy',vcodec='copy')
+            input_file = ffmpeg.input(file, ss="00:00:00", to="00:03:00")
+            output_file = ffmpeg.output(input_file, file_adapt, acodec='copy',vcodec='copy')
             output_file.run(overwrite_output=True)
-            probe = ffmpeg.probe("feat_video_adapt.webm")
+            probe = ffmpeg.probe(file_adapt)
             duration_seconds = float(probe['format']['duration'])
-            os.replace("feat_video_adapt.webm", "feat_video.webm")
-        if os.path.getsize("feat_video.webm") > 100_000_000: 
-            probe = ffmpeg.probe("feat_video.webm")
+            os.replace(file_adapt, file)
+        if os.path.getsize(file) > 100_000_000: 
+            probe = ffmpeg.probe(file)
             video_stream = next((stream for stream in probe['streams'] if stream['codec_type'] == 'video'), None)
             width = int(video_stream['width'])
             height = int(video_stream['height'])
             if width > 720: 
-                input_file = ffmpeg.input("feat_video.webm")
-                ffmpeg.input("feat_video.webm").filter("scale", 720, -1).output("feat_video_adapt.webm").run()
-                os.replace("feat_video_adapt.webm", "feat_video.webm")
+                input_file = ffmpeg.input(file)
+                ffmpeg.input(file).filter("scale", 720, -1).output(file_adapt).run()
+                os.replace(file_adapt, file)
         
-        if os.path.getsize("feat_video.webm") > 100_000_000: 
-            probe = ffmpeg.probe("feat_video.webm")
+        if os.path.getsize(file) > 100_000_000: 
+            probe = ffmpeg.probe(file)
             audio_bitrate = float(next((s for s in probe['streams'] if s['codec_type'] == 'audio'), None)['bit_rate'])
             if audio_bitrate > 128_000:
-                input = ffmpeg.input("feat_video.webm")
-                ffmpeg.output(input, "feat_video_adapt.webm", **{'c:v': 'libvpx-vp9', 'c:a': 'libopus', 'b:a': 128_000}).overwrite_output().run()
-                os.replace("feat_video_adapt.webm", "feat_video.webm")
+                input = ffmpeg.input(file)
+                ffmpeg.output(input, file_adapt, **{'c:v': 'libvpx-vp9', 'c:a': 'libopus', 'b:a': 128_000}).overwrite_output().run()
+                os.replace(file_adapt, file)
         
-        if os.path.getsize("feat_video.webm") > 100_000_000: 
-            probe = ffmpeg.probe("feat_video.webm")
+        if os.path.getsize(file) > 100_000_000: 
+            probe = ffmpeg.probe(file)
             video_bitrate = float(next((s for s in probe['streams'] if s['codec_type'] == 'video'), None)['bit_rate'])
             if video_bitrate > 2_500_000:
-                input = ffmpeg.input("feat_video.webm")
-                ffmpeg.output(input, "feat_video_adapt.webm", **{'c:v': 'libvpx-vp9', 'c:a': 'libopus', 'b:v': 2_500_000}).overwrite_output().run()
-                os.replace("feat_video_adapt.webm", "feat_video.webm")
+                input = ffmpeg.input(file)
+                ffmpeg.output(input, file_adapt, **{'c:v': 'libvpx-vp9', 'c:a': 'libopus', 'b:v': 2_500_000}).overwrite_output().run()
+                os.replace(file_adapt, file)
                 
-        final_path = os.getcwd() + "/feat_video.webm"
+        final_path = os.getcwd() + f"/{file}"
         response = requests.get(image_page_url, headers = USER_AGENT)
         soup = BeautifulSoup(response.text, 'html.parser')
         body_text = soup.body.find('div', attrs={'class':'mw-body-content'}).text
@@ -340,7 +351,7 @@ def create_post(text: str, wikipedia_data):
             "https://video.bsky.app/xrpc/app.bsky.video.uploadVideo",
             params={
                 "did": session[0],
-                "name": "feat_video.webm",
+                "name": file,
             },
             headers={
                 "Authorization": f"Bearer {resp.json()['token']}",
