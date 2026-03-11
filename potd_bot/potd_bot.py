@@ -111,7 +111,7 @@ def get_wikipedia_data():
        if description_text:
            title = description_text.get("title")
        else:
-           None
+           title = ""
            
   #if extension == "gif":
   #  response = requests.get(image_url, stream=True, headers=USER_AGENT)
@@ -188,7 +188,10 @@ def get_wikipedia_data():
         img_type = tot_alt_text.rsplit('.',1)[1].lower()
         alt_text = cleaned_alt_text + " Type: " + img_type + ". Credits" + credits + "."
         link = soup.select_one('div[style^="padding-top"] i b a')
-        title = link.get_text(strip=True)        
+        if link:
+            title = link.get_text(strip=True)
+        else:
+            title = ""      
     
    else:
         raise Exception("Unknown media extension")
