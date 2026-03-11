@@ -12,6 +12,7 @@ import cairosvg
 from io import BytesIO
 import time
 from zoneinfo import ZoneInfo
+import glob
 
 BLUESKY_HANDLE = os.getenv("BLUESKY_HANDLE")
 BLUESKY_PASSWORD = os.getenv("BLUESKY_PASSWORD")
@@ -188,6 +189,8 @@ def get_wikipedia_data():
         img_type = tot_alt_text.rsplit('.',1)[1].lower()
         alt_text = cleaned_alt_text + " Type: " + img_type + ". Credits" + credits + "."
         link = soup.select_one('div[style^="padding-top"] i b a')
+        print("FILE SIZE")
+        print(os.path.getsize(file))
         if link:
             title = link.get_text(strip=True)
         else:
@@ -354,7 +357,7 @@ def create_post(text: str, wikipedia_data):
             "https://video.bsky.app/xrpc/app.bsky.video.uploadVideo",
             params={
                 "did": session[0],
-                "name": file,
+                "name": glob.glob("feat_video.*"),
             },
             headers={
                 "Authorization": f"Bearer {resp.json()['token']}",
