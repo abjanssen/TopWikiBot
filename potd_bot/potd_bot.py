@@ -72,10 +72,11 @@ def get_wikipedia_data():
         new_width = 2000
         new_height = int(new_width / (image.width / image.height))
         image = image.resize((new_width, new_height))
-        quality_counter = 101
+        image.save(output_filename, optimize=True, quality = 100)
+        quality_counter = 100
         while os.path.getsize(output_filename) > 1_000_000 and quality_counter > 0:
             quality_counter -= 1
-            image.save(output_filename, optimize=True, quality=quality_counter)
+            image.save(output_filename, optimize=True, quality = quality_counter)
         final_path = os.path.join(os.getcwd(), output_filename)
         image_page_url = "https://en.wikipedia.org/wiki/Template:POTD/" + day_isoformat
         page_response = requests.get(image_page_url, headers = USER_AGENT)
