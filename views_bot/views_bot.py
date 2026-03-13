@@ -37,6 +37,7 @@ def get_wikipedia_data(date_data, nr):
     list_of_filtered_pages = [
         "Main_Page",
         "Wikipedia:",
+        "File:",
         "Special:",
         "Category:",
         "Pornhub",
