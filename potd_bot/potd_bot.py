@@ -9,10 +9,12 @@ import requests
 import time
 from bs4 import BeautifulSoup
 from datetime import date, timedelta, datetime
+from dotenv import load_dotenv
 from io import BytesIO
 from PIL import Image
 from zoneinfo import ZoneInfo
 
+load_dotenv()
 BLUESKY_HANDLE = os.getenv("BLUESKY_HANDLE")
 BLUESKY_PASSWORD = os.getenv("BLUESKY_PASSWORD")
 USER_AGENT = {"User-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/139.0.0.0 Safari/537.36"}
@@ -32,10 +34,10 @@ def is_image_url(url):
     ext = os.path.splitext(url.split('?')[0])[1].lower()
     return ext in {'.jpg', '.png', '.svg', '.webp', '.tiff', '.jpeg'}
     
-def get_wikipedia_data():
+def get_wikipedia_data(date_data):
     file_type_movie = False
     movie_cut = False
-    day_isoformat = "{}-{}-{}".format(*date_of_interest()[1:4])
+    day_isoformat = "{}-{}-{}".format(*date_data[1:4])
     resp = requests.Session().get(url = "https://en.wikipedia.org/w/api.php", 
         params = {
            "action": "query",
@@ -56,7 +58,7 @@ def get_wikipedia_data():
            }, headers = USER_AGENT, allow_redirects = True)
     page = next(iter(resp.json()["query"]["pages"].values()))
     image_url = page["imageinfo"][0]["url"]
-    output_filename = "feat_picture_resized.jpg"
+    output_filename = "feat_picture.jpg"
     if is_image_url(image_url):
         if "svg" in extension:
             response = requests.get(image_url, stream=True, headers=USER_AGENT)
@@ -349,16 +351,19 @@ def create_post(text, wikipedia_data, session_data, facets):
         })
         resp.raise_for_status()
     except requests.exceptions.HTTPError as error:
-        print("Status code:", error.response.status_code)
-        print("Response headers:", error.response.headers)
-        print("Response body:", error.response.text)
+        print("Status code: ", error.response.status_code)
+        print("Response headers: ", error.response.headers)
+        print("Response body: ", error.response.text)
     except requests.exceptions.RequestException as error:
-        print("Request failed:", error)
+        print("Request failed: ", error)
 
-def main():
+def workflow():
     date_data = date_of_interest()
     session_data = bsky_login_session(BLUESKY_HANDLE, BLUESKY_PASSWORD)
-    wiki_data = get_wikipedia_data()
+    wiki_data = get_wikipedia_data(date_data)
     text = text_of_message(date_data, wiki_data)
     facets = parse_facets(text)
     create_post(text, wiki_data, session_data, facets)
+
+def main():
+    workflow()
