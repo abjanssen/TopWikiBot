@@ -34,12 +34,16 @@ def get_wikipedia_data(date_data, nr):
     list_most_viewed_urls = []
     counter = 0
     language = "en"
-    list_of_filtered_pages = [
-        "Main_Page",
+    list_of_filtered_pages_aprox = [
         "Wikipedia:",
         "File:",
+        "Help:",
+        "Portal:",
         "Special:",
         "Category:",
+        ]
+    list_of_filtered_pages_exact = [
+        "Main_Page",
         "Pornhub",
         "Onlyfans",
         "YouTube",
@@ -47,7 +51,14 @@ def get_wikipedia_data(date_data, nr):
         "XVideos",
         "XNXX",
         ".xxx",
-        "xHamster"
+        "xHamster",
+        "NHentai",
+        "Pornography",
+        "Mia_Khalifa",
+        "Sex",
+        "Human_penis",
+        "69_(sex_position)",
+        "Erotic_photography"
         ]
     req_url = "https://wikimedia.org/api/rest_v1/metrics/pageviews/top/{}.wikipedia.org/all-access/{}/{}/{}".format(language, year, month, day)
     resp = requests.get(req_url, headers = USER_AGENT)
@@ -55,7 +66,9 @@ def get_wikipedia_data(date_data, nr):
     nr_for_loop = nr + 10
     for i in range(nr_for_loop):
         test_page = resp_data["items"][0]["articles"][i]['article']
-        if any(test_page[0] in page for page in list_of_filtered_pages):
+        if any(test_page[0] in page for page in list_of_filtered_pages_aprox):
+            continue
+        if test_page in list_of_filtered_pages_exact:
             continue
         list_top_pages.append(resp_data["items"][0]["articles"][i]['article'])
         list_top_views.append(resp_data["items"][0]["articles"][i]['views'])
