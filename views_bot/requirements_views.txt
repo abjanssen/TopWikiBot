@@ -1,6 +1,5 @@
 requests==2.32.5
-numpy>=1.22.2
-typing==3.7.4.3
 beautifulsoup4==4.14.3
 nltk==3.9.3
 Pillow==12.1.1
+python-dotenv==1.1.1
