@@ -163,7 +163,7 @@ def get_wikipedia_data(date_data):
              raise Exception("Error in video extraction")
     else:
         raise Exception("Unknown media extension")
-    return final_path, title, alt_text, credits, img_type, file_type_movie, movie_cut, image_url, file
+    return final_path, title, alt_text, credits, img_type, file_type_movie, movie_cut, image_url
 
 def get_wikipedia_url():
     day_isoformat = "{}-{}-{}".format(*date_of_interest()[1:4])
@@ -255,7 +255,6 @@ def parse_facets(text):
     return facets
 
 def create_post(text, wikipedia_data, session_data, facets):
-    file = wikipedia_data[8]
     image_path = wikipedia_data[0]
     alt = wikipedia_data[2]
     file_type_movie = wikipedia_data[5]
@@ -303,7 +302,7 @@ def create_post(text, wikipedia_data, session_data, facets):
             "https://video.bsky.app/xrpc/app.bsky.video.uploadVideo",
             params = {
                 "did": did,
-                "name": file,
+                "name": glob.glob("feat_video.*")[0],
             },
             headers = {
                 "Authorization": f"Bearer {resp.json()['token']}",
