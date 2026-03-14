@@ -61,8 +61,7 @@ def get_wikipedia_data(date_data, nr):
         "Erotic_photography"
         ]
     req_url = "https://wikimedia.org/api/rest_v1/metrics/pageviews/top/{}.wikipedia.org/all-access/{}/{}/{}".format(language, year, month, day)
-    resp = requests.get(req_url, headers = USER_AGENT)
-    resp_data = resp.json()
+    resp_data = requests.get(req_url, headers = USER_AGENT).json()
     nr_for_loop = nr + 10
     for i in range(nr_for_loop):
         test_page = resp_data["items"][0]["articles"][i]['article']
@@ -82,7 +81,7 @@ def get_wikipedia_data(date_data, nr):
         counter += 1
         if counter == nr:
             break
-    return(list_top_pages, list_top_views, list_most_viewed_urls, list_top_titles, list_picture_urls)
+    return list_top_pages, list_top_views, list_most_viewed_urls, list_top_titles, list_picture_urls
         
 def text_of_message(date_data, nr, wikipedia_data):
     date = date_data[0]
@@ -133,9 +132,9 @@ def parse_urls(text):
         )
     return spans
 
-def parse_facets(text):
+def parse_facets(parsed_mentions, parsed_urls):
     facets = []
-    for mention in parse_mentions(text):
+    for mention in parsed_mentions:
         resp = requests.get(
             "https://bsky.social/xrpc/com.atproto.identity.resolveHandle",
             params={"handle": mention["handle"]},)
@@ -150,7 +149,7 @@ def parse_facets(text):
                 "features": [{"$type": "app.bsky.richtext.facet#mention", "did": resp.json()["did"]}]
             }
         )
-    for url in parse_urls(text):
+    for url in parsed_urls:
         facets.append(
             {
                 "index": {
@@ -231,6 +230,23 @@ def fetch_embed_url_card(session, url):
         "external": card,
         }
 
+def parse_url_link_top_entries(wikipedia_data, text, nr):
+    url_entries = wikipedia_data[2]
+    names_entries = wikipedia_data[3]
+    spans = []
+    text_bytes = text.encode("UTF-8")
+    for i in range(nr):
+        text_search = names_entries[i]
+        url_search = url_entries[i]
+        url_regex = re.escape(text_search.encode("UTF-8"))
+        for url in re.finditer(url_regex, text_bytes):
+            spans.append({
+                "start": url.start(0),
+                "end": url.end(0),
+                "url": url_search
+                })
+    return spans
+
 def create_post(text, session, facets, embed_card):
     did, accesJWT = session
     try: 
@@ -265,7 +281,10 @@ def workflow(nr):
     session = bsky_login_session(BLUESKY_HANDLE, BLUESKY_PASSWORD)
     url = fix_url_format(wikipedia_data[2][0])
     embed_card = fetch_embed_url_card(session, url)
-    facets = parse_facets(text)
+    parsed_urls_entries = parse_url_link_top_entries(wikipedia_data, text, nr)
+    parsed_url = parse_urls(text)
+    parsed_mentions = parse_mentions(text)
+    facets = parse_facets(parsed_mentions, parsed_urls_entries + parsed_url)
     create_post(text, session, facets, embed_card)
 
 def main():
