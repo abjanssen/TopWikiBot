@@ -24,8 +24,7 @@ jobs:
         python -m pip install --upgrade pip
         if [ -f featarticle_bot/requirements_featarticle.txt ]; then pip install -r featarticle_bot/requirements_featarticle.txt; fi
     - name: Post featured article post to Bluesky
-      run: |
-        bash featarticle_bot/featarticle_run.sh
+      run: python -m featarticle_bot
       env:
          BLUESKY_HANDLE: ${{secrets.BLUESKY_HANDLE}}
          BLUESKY_PASSWORD: ${{secrets.BLUESKY_PASSWORD}}
