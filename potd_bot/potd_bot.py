@@ -137,7 +137,7 @@ def get_wikipedia_data(date_data):
                      input_file = ffmpeg.input(file)
                      ffmpeg.output(input_file, file_adapt, **{'c:v': 'libvpx-vp9', 'c:a': 'libopus', 'b:v': 2_500_000}).overwrite_output().run()
                      os.replace(file_adapt, file)
-         final_path = os.getcwd() + f"/{file}"
+         final_path = os.path.join(os.getcwd(), file)
          response = requests.get(image_page_url, headers = USER_AGENT)
          soup = BeautifulSoup(response.text, 'html.parser')
          body_text = soup.body.find('div', attrs = {'class':'mw-body-content'}).text
@@ -302,7 +302,7 @@ def create_post(text, wikipedia_data, session_data, facets):
             "https://video.bsky.app/xrpc/app.bsky.video.uploadVideo",
             params = {
                 "did": did,
-                "name": glob.glob("feat_video.*")[0],
+                "name": os.path.basename(image_path),
             },
             headers = {
                 "Authorization": f"Bearer {resp.json()['token']}",
