@@ -28,8 +28,7 @@ jobs:
       with:
         architecture: x64
     - name: Post Picture of the Day post to Bluesky
-      run: |
-        bash potd_bot/potd_run.sh
+      run: python -m potd_bot
       env:
          BLUESKY_HANDLE: ${{secrets.BLUESKY_HANDLE}}
          BLUESKY_PASSWORD: ${{secrets.BLUESKY_PASSWORD}}
