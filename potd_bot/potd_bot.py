@@ -86,9 +86,12 @@ def get_wikipedia_data(date_data):
         credit_line = body_text.partition("credit")[2]
         credits = credit_line.partition("\n")[0]
         tot_alt_text = re.sub(r'\s+', ' ', body_text.partition("credit")[0]).strip()
-        cleaned_alt_text = tot_alt_text.rsplit(' ',1)[0]
-        img_type = tot_alt_text.rsplit(' ',1)[1].lower()
-        alt_text = f"{cleaned_alt_text} Type: {img_type}. Credits: {credits}."
+        cleaned_alt_text = tot_alt_text.rsplit('.',1)[0]
+        marker = "> Picture of the day "
+        index_text = cleaned_alt_text.find(marker)
+        cleaned_alt_text = cleaned_alt_text[index_text + len(marker):]
+        img_type = tot_alt_text.rsplit('.',1)[1].lower()
+        alt_text = f"{cleaned_alt_text}. Type: {img_type}. Credits{credits}."
         description_text = soup.body.find('a', attrs = {'class':'mw-file-description'})
         if description_text:
              title = description_text.get("title")
