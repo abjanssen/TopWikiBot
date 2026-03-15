@@ -87,12 +87,12 @@ def text_of_message(date_data, nr, wikipedia_data):
     date = date_data[0]
     list_top_views = wikipedia_data[1]
     list_top_titles = wikipedia_data[3]   
-    print_message = f"""The top {nr} most viewed @wikipedia.org articles on {date} were:\n"""
+    print_message = f"""The top {nr} @wikipedia.org reads from {date}:\n"""
     for i in range(nr):
         page = list_top_titles[i]
         views = f"{list_top_views[i]:,}".replace(",", ".")
         rank = 1+i
-        text_to_add = f"""\n{rank}. {page}: {views} times"""
+        text_to_add = f"""\n{rank}. {page}: {views} hits"""
         print_message += text_to_add
     print_message = re.sub(r'\n{3,}', '\n\n', print_message)
     return print_message 
@@ -248,11 +248,11 @@ def parse_url_link_top_entries(wikipedia_data, text, nr):
     return spans
 
 def create_post(text, session, facets, embed_card):
-    did, accesJWT = session
+    did, accessJWT = session
     try: 
         resp = requests.post(
         "https://bsky.social/xrpc/com.atproto.repo.createRecord",
-        headers={"Authorization": "Bearer " + accesJWT},
+        headers={"Authorization": "Bearer " + accessJWT},
         json = {
             "repo": did,
             "collection": "app.bsky.feed.post",
@@ -288,4 +288,4 @@ def workflow(nr):
     create_post(text, session, facets, embed_card)
 
 def main():
-    workflow(3)
+    workflow(5)
