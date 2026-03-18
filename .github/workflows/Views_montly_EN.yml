@@ -1,7 +1,6 @@
 name: Montly Views Post
 
 on:
-#  workflow_dispatch:
   schedule:
     - cron: "00 15 1 * *"
   workflow_dispatch:

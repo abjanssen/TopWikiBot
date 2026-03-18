@@ -1,7 +1,6 @@
 name: Daily Featured Article Post
 
 on:
-#  workflow_dispatch:
   schedule:
     - cron: "00 12 * * *"
   workflow_dispatch:
