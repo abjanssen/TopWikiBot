@@ -87,7 +87,7 @@ def text_of_message(date_data, nr, wikipedia_data):
     date = date_data[0]
     list_top_views = wikipedia_data[1]
     list_top_titles = wikipedia_data[3]   
-    print_message = f"""The top {nr} @wikipedia.org reads from {date}:\n"""
+    print_message = f"""Montly recap!\nThe top {nr} @wikipedia.org reads for {date}:\n"""
     for i in range(nr):
         page = list_top_titles[i]
         views = f"{list_top_views[i]:,}".replace(",", ".")
