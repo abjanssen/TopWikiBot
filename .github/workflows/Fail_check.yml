@@ -12,7 +12,6 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v6
-         
       - name: Check daily workflow runs
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -75,7 +74,8 @@ jobs:
             gh run rerun "$RUN_ID"
           done
       - name: Check Weekly views workflow
-        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           DOW=$(date -u +%u)
           if [ "$DOW" = "1" ]; then
@@ -139,7 +139,8 @@ jobs:
             echo "No checking of Weekly views post required"
           fi
       - name: Check monthly views workflow
-        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           DAY=$(date -u +%d)
           if [ "$DAY" = "01" ]; then
