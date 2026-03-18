@@ -22,7 +22,7 @@ def bsky_login_session(handle, password):
     return data["did"], data["accessJwt"]
 
 def date_of_interest():
-    today = date.today() - timedelta(22)
+    today = date.today() - timedelta(3)
     return today.strftime('%B %Y'), today.strftime('%Y'), today.strftime('%m')
 
 def get_wikipedia_data(date_data, nr):
