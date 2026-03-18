@@ -1,0 +1,30 @@
+name: Montly Views Post
+
+on:
+#  workflow_dispatch:
+  schedule:
+    - cron: "00 15 1 * *"
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v6
+    - name: Set up Python
+      uses: actions/setup-python@v6
+      with:
+        python-version: "3.13"
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        if [ -f views_monthly_bot/requirements_views.txt ]; then pip install -r views_monthly_bot/requirements_views.txt; fi
+    - name: Post Montly Top Views post to Bluesky
+      run: python -m views_monthly_bot
+      env:
+         BLUESKY_HANDLE: ${{secrets.BLUESKY_HANDLE}}
+         BLUESKY_PASSWORD: ${{secrets.BLUESKY_PASSWORD}}
