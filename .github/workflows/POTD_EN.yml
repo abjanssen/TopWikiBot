@@ -2,7 +2,7 @@ name: Daily Picture of the Day Post
 
 on:
   schedule:
-    - cron: "00 16 * * *"
+    - cron: "00 15 * * *"
   workflow_dispatch:
 
 jobs:

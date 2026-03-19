@@ -2,7 +2,7 @@ name: Weekly Views Post
 
 on:
   schedule:
-    - cron: "00 15 * * 1"
+    - cron: "00 16 * * 1"
   workflow_dispatch:
 
 jobs:
