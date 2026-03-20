@@ -6,10 +6,10 @@ on:
   workflow_dispatch:
 
 jobs:
-  build:
-    runs-on: ubuntu-latest
+  Daily_views_post:
+    runs-on: ubuntu-slim
     strategy:
-      fail-fast: false
+      fail-fast: true
 
     steps:
     - name: Checkout
