@@ -7,7 +7,7 @@ on:
 
 jobs:
   Daily_picture_of_the_day_post:
-    runs-on: ubuntu-slim
+    runs-on: ubuntu-latest
     strategy:
       fail-fast: true
 
