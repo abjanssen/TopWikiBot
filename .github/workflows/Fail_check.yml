@@ -3,12 +3,20 @@ on:
   schedule:
     - cron: "30 13,15,17,19,21,23 * * *"
   workflow_dispatch:
+  
+concurrency:
+  group: "my_bots"
+  cancel-in-progress: false
+
 jobs:
-  check-and-retry:
+  Check_and_retry:
     runs-on: ubuntu-slim
+    timeout-minutes: 10
     permissions:
       actions: write
       contents: read
+    strategy:
+      fail-fast: true
     steps:
       - name: Checkout
         uses: actions/checkout@v6

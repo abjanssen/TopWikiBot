@@ -13,8 +13,9 @@ updates:
       - "/views_monthly_bot"
       - "/views_weekly_bot"
     schedule:
-      interval: "weekly"
+      interval: "monthly"
+      
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
-      interval: "weekly"
+      interval: "monthly"

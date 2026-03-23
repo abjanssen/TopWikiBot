@@ -5,9 +5,14 @@ on:
     - cron: "00 15 * * *"
   workflow_dispatch:
 
+concurrency:
+  group: "my_bots"
+  cancel-in-progress: false
+  
 jobs:
   Daily_picture_of_the_day_post:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     strategy:
       fail-fast: true
 
