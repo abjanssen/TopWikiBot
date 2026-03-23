@@ -21,7 +21,7 @@ jobs:
     - name: Install dependencies
       run: |
         python -m pip install --upgrade pip
-        if [ -f views_weekly_bot/requirements_views.txt ]; then pip install -r views_weekly_bot/requirements_views.txt; fi
+        if [ -f views_weekly_bot/requirements.txt ]; then pip install -r views_weekly_bot/requirements.txt; fi
     - name: Post Weekly Top Views post to Bluesky
       run: python -m views_weekly_bot
       env:
