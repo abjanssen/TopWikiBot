@@ -5,27 +5,12 @@
 
 version: 2
 updates:
-  - package-ecosystem: "pip" # See documentation for possible values
-    directory: "/featarticle_bot" # Location of package manifests
-    schedule:
-      interval: "weekly"
-
   - package-ecosystem: "pip"
-    directory: "/potd_bot"
-    schedule:
-      interval: "weekly"
-
-  - package-ecosystem: "pip"
-    directory: "/views_daily_bot"
-    schedule:
-      interval: "weekly"
-
-  - package-ecosystem: "pip"
-    directory: "/views_monthly_bot"
-    schedule:
-      interval: "weekly"
-
-  - package-ecosystem: "pip"
-    directory: "/views_weekly_bot"
+    directories:
+      - "/featarticle_bot"
+      - "/potd_bot"
+      - "/views_daily_bot"
+      - "/views_monthly_bot"
+      - "/views_weekly_bot"
     schedule:
       interval: "weekly"
