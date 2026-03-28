@@ -69,6 +69,7 @@ def get_wikipedia_data(date_data):
                 image = bg
         else:
             response = requests.get(image_url, stream=True, headers=USER_AGENT)
+            Image.MAX_IMAGE_PIXELS = None
             image = Image.open(BytesIO(response.content))
         new_width = 2000
         new_height = int(new_width / (image.width / image.height))
