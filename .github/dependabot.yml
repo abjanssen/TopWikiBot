@@ -14,8 +14,16 @@ updates:
       - "/views_weekly_bot"
     schedule:
       interval: "monthly"
-      
+    groups:
+      pip-dependencies:
+        patterns:
+          - "*"
+
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
       interval: "monthly"
+    groups:
+      github-actions:
+        patterns:
+          - "*"
