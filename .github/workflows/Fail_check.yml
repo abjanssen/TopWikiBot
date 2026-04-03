@@ -1,7 +1,7 @@
 name: Failure check
 on:
   schedule:
-    - cron: "30 13,15,17,19,21,23 * * *"
+    - cron: "15 13,15,17,19,21 * * *"
   workflow_dispatch:
   
 concurrency:
@@ -81,14 +81,14 @@ jobs:
             echo "RERUNNING $WORKFLOW_NAME"
             gh run rerun "$RUN_ID"
           done
-      - name: Check Weekly views workflow
+      - name: Check weekly views workflow
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           DOW=$(date -u +%u)
           if [ "$DOW" = "1" ]; then
             echo "It's Monday, also check the weekly views post" 
-            for WORKFLOW_NAME in "Weekly Views Post"; do
+            for WORKFLOW_NAME in "weekly Views Post"; do
               echo ""
               echo $WORKFLOW_NAME
               RUN_INFO=$(gh run list \
@@ -131,7 +131,7 @@ jobs:
                 continue
               fi
 
-              if [ "$ATTEMPT" -lt 8 ]; then
+              if [ "$ATTEMPT" -lt 7 ]; then
                 echo "Attempt check passed."
               else
                 echo "Attempt number too high. ATTEMPT=$ATTEMPT"
@@ -196,7 +196,7 @@ jobs:
                 continue
               fi
 
-              if [ "$ATTEMPT" -lt 8 ]; then
+              if [ "$ATTEMPT" -lt 7 ]; then
                 echo "Attempt check passed."
               else
                 echo "Attempt number too high. ATTEMPT=$ATTEMPT"
