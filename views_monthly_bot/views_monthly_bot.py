@@ -87,14 +87,19 @@ def text_of_message(date_data, nr, wikipedia_data):
     date = date_data[0]
     list_top_views = wikipedia_data[1]
     list_top_titles = wikipedia_data[3]   
-    print_message = f"""Montly recap!\nThe top {nr} @wikipedia.org reads for {date}:\n"""
+    print_message = f"""Montly recap!\n\nThe top {nr} @wikipedia.org reads for {date}:\n"""
     for i in range(nr):
         page = list_top_titles[i]
         views = f"{list_top_views[i]:,}".replace(",", ".")
         rank = 1+i
         text_to_add = f"""\n{rank}. {page}: {views} hits"""
         print_message += text_to_add
-    print_message = re.sub(r'\n{3,}', '\n\n', print_message)
+    print_message = re.sub(r'\n{2,}$', '', print_message)
+    character_limit = 300
+    if len(print_message) > character_limit:
+        print_message = re.sub(' hits','',print_message)
+        if len(print_message) > character_limit:
+            raise ValueError("Message still exceeds 300 characters after trimming")
     return print_message 
 
 def fix_url_format(url):

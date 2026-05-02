@@ -22,7 +22,7 @@ def bsky_login_session(handle, password):
     return data["did"], data["accessJwt"]
 
 def date_of_interest():
-    today = date.today() - timedelta(0)
+    today = date.today() - timedelta(1)
     return today.strftime('%A %-e %B %Y'), today.strftime('%Y'), today.strftime('%m'), today.strftime('%d')
 
 def get_wikipedia_data(date_data):
@@ -55,7 +55,7 @@ def text_of_message(date_data, wikipedia_data):
             print_message = print_message + addition + "."
         else:
             break
-    print_message = re.sub(r'\n{3,}', '\n\n', print_message)
+    print_message = re.sub(r'\n{2,}$', '', print_message)
     return(print_message)
 
 def fix_url_format(url):
