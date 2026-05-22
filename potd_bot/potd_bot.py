@@ -16,7 +16,7 @@ from zoneinfo import ZoneInfo
 load_dotenv()
 BLUESKY_HANDLE = os.getenv("BLUESKY_HANDLE")
 BLUESKY_PASSWORD = os.getenv("BLUESKY_PASSWORD")
-USER_AGENT = {"User-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/139.0.0.0 Safari/537.36"}
+USER_AGENT = {"User-Agent": "Bot: Bluesky@bestofwikipedia.bsky.social"}
 
 def bsky_login_session(handle, password):
     resp = requests.post(
@@ -37,30 +37,32 @@ def get_wikipedia_data(date_data):
     file_type_movie = False
     movie_cut = False
     day_isoformat = "{}-{}-{}".format(*date_data[1:4])
-    resp = requests.Session().get(url = "https://en.wikipedia.org/w/api.php", 
+    session = requests.Session()
+    session.headers.update(USER_AGENT)
+    resp = session.get(url = "https://en.wikipedia.org/w/api.php", 
         params = {
            "action": "query",
            "format": "json",
            "formatversion": "2",
            "prop": "images",
            "titles": "Template:POTD/" + day_isoformat
-           }, headers = USER_AGENT)
+           })
     filename = resp.json()["query"]["pages"][0]["images"][0]["title"]
     extension = os.path.splitext(filename.split(":", 1)[1].strip())[1][1:].lower()
-    resp = requests.Session().get(url = "https://en.wikipedia.org/w/api.php",
+    resp = session.get(url = "https://en.wikipedia.org/w/api.php",
         params = {
            "action": "query",
            "format": "json",
            "prop": "imageinfo",
            "iiprop": "url",
            "titles": filename
-           }, headers = USER_AGENT, allow_redirects = True)
+           }, allow_redirects = True)
     page = next(iter(resp.json()["query"]["pages"].values()))
     image_url = page["imageinfo"][0]["url"]
     output_filename = "feat_picture.jpg"
     if is_image_url(image_url):
         if "svg" in extension:
-            response = requests.get(image_url, stream=True, headers=USER_AGENT)
+            response = session.get(image_url, stream=True, headers=USER_AGENT)
             png_data = cairosvg.svg2png(bytestring=response.content)
             image = Image.open(BytesIO(png_data))
             if image.mode in ("RGBA", "LA"):
