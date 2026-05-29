@@ -110,9 +110,9 @@ def get_wikipedia_data(date_data):
          response = requests.get(url = image_url, headers = headers, stream = True)
          file = f"feat_video.{extension}"
          file_adapt = f"feat_video_adapt.{extension}"
-         with open(file, "wb") as file:
+         with open(file, "wb") as file1:
              for chunk in response.iter_content(chunk_size=8192):
-                 file.write(chunk)
+                 file1.write(chunk)
          probe_data = ffmpeg.probe(file)
          duration_seconds = float(probe_data['format']['duration'])
          if duration_seconds > 180:
