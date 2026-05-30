@@ -26,7 +26,7 @@ def bsky_login_session(handle, password):
     return data["did"], data["accessJwt"]
 
 def date_of_interest():
-    today = date.today() - timedelta(0)
+    today = date.today() - timedelta(1)
     return today.strftime('%A %-e %B %Y'), today.strftime('%Y'), today.strftime('%m'), today.strftime('%d')
 
 def is_image_url(url):
@@ -100,72 +100,60 @@ def get_wikipedia_data(date_data):
              title = description_text.get("title")
         else:
              title = ""
-    elif image_url.lower().endswith(".webm") or image_url.lower().endswith(".gif"):
-         file_type_movie = True
-         max_bytes = 40 * 5 * 1024 * 1024  
-         headers = {
-             **USER_AGENT,
-             "Range": f"bytes=0-{max_bytes}"
-             }
-         response = requests.get(url = image_url, headers = headers, stream = True)
-         file = f"feat_video.{extension}"
-         file_adapt = f"feat_video_adapt.{extension}"
-         with open(file, "wb") as file1:
-             for chunk in response.iter_content(chunk_size=8192):
-                 file1.write(chunk)
-         probe_data = ffmpeg.probe(file)
-         duration_seconds = float(probe_data['format']['duration'])
-         if duration_seconds > 180:
-                movie_cut = True
-                input_file = ffmpeg.input(file, ss="00:00:00", to="00:03:00")
-                output_file = ffmpeg.output(input_file, file_adapt, acodec='copy',vcodec='copy')
-                output_file.run(overwrite_output=True)
-                os.replace(file_adapt, file)
-         if os.path.getsize(file) > 100_000_000: 
-                probe_data = ffmpeg.probe(file)
-                video_stream = next((stream for stream in probe_data['streams'] if stream['codec_type'] == 'video'), None)
-                width = int(video_stream['width'])
-                if width > 720: 
-                    input_file = ffmpeg.input(file)
-                    input_file.filter("scale", 720, -1).output(file_adapt).run()
-                    os.replace(file_adapt, file)
-         if os.path.getsize(file) > 100_000_000: 
-                 probe_data = ffmpeg.probe(file)
-                 audio_bitrate = float(next((s for s in probe_data['streams'] if s['codec_type'] == 'audio'), None)['bit_rate'])
-                 if audio_bitrate > 128_000:
-                     input_file = ffmpeg.input(file)
-                     ffmpeg.output(input_file, file_adapt, **{'c:v': 'libvpx-vp9', 'c:a': 'libopus', 'b:a': 128_000}).overwrite_output().run()
-                     os.replace(file_adapt, file)
-         if os.path.getsize(file) > 100_000_000: 
-                 probe_data = ffmpeg.probe(file)
-                 video_bitrate = float(next((s for s in probe_data['streams'] if s['codec_type'] == 'video'), None)['bit_rate'])
-                 if video_bitrate > 2_500_000:
-                     input_file = ffmpeg.input(file)
-                     ffmpeg.output(input_file, file_adapt, **{'c:v': 'libvpx-vp9', 'c:a': 'libopus', 'b:v': 2_500_000}).overwrite_output().run()
-                     os.replace(file_adapt, file)
-         final_path = os.path.join(os.getcwd(), file)
-         image_page_url = "https://en.wikipedia.org/wiki/Template:POTD/" + day_isoformat
-         response = requests.get(image_page_url, headers = USER_AGENT)
-         soup = BeautifulSoup(response.text, 'html.parser')
-         body_text = soup.body.find('div', attrs = {'class':'mw-body-content'}).text
-         credit_line = body_text.partition("credit")[2]
-         credits = credit_line.partition("\n")[0]
-         tot_alt_text = re.sub(r'\s+', ' ', body_text.partition("credit")[0]).strip()
-         cleaned_alt_text = tot_alt_text.rsplit(' ',1)[0]
-         img_type = tot_alt_text.rsplit('.',1)[1].lower()
-         alt_text = cleaned_alt_text + " Type: " + img_type + ". Credits" + credits + "."
-         if extension == "webm":
-             link = soup.select_one('div[style^="padding-top"] i b a')
-             if link:
-                 title = link.get_text(strip = True)
-             else:
-                 title = ""      
-         elif extension == "gif":
-                    description_text = soup.body.find('a', attrs = {'class':'mw-file-description'})
-                    if description_text:
-                        title = description_text.get("title")
-                    else:
-                        title = ""
+        elif image_url.lower().endswith(".webm") or image_url.lower().endswith(".gif"):
+             file_type_movie = True
+             file = f"feat_video.{extension}"
+             file_adapt = f"feat_video_adapt.{extension}"
+             
+             # Download directly with ffmpeg, capping at 3 minutes
+             input_file = ffmpeg.input(image_url, t=180)
+             ffmpeg.output(input_file, file, vcodec='copy', acodec='copy').overwrite_output().run()
+             
+             if os.path.getsize(file) > 100_000_000: 
+                    probe_data = ffmpeg.probe(file)
+                    video_stream = next((stream for stream in probe_data['streams'] if stream['codec_type'] == 'video'), None)
+                    width = int(video_stream['width'])
+                    if width > 720: 
+                        input_file = ffmpeg.input(file)
+                        input_file.filter("scale", 720, -1).output(file_adapt).run()
+                        os.replace(file_adapt, file)
+             if os.path.getsize(file) > 100_000_000: 
+                     probe_data = ffmpeg.probe(file)
+                     audio_bitrate = float(next((s for s in probe_data['streams'] if s['codec_type'] == 'audio'), None)['bit_rate'])
+                     if audio_bitrate > 128_000:
+                         input_file = ffmpeg.input(file)
+                         ffmpeg.output(input_file, file_adapt, **{'c:v': 'libvpx-vp9', 'c:a': 'libopus', 'b:a': 128_000}).overwrite_output().run()
+                         os.replace(file_adapt, file)
+             if os.path.getsize(file) > 100_000_000: 
+                     probe_data = ffmpeg.probe(file)
+                     video_bitrate = float(next((s for s in probe_data['streams'] if s['codec_type'] == 'video'), None)['bit_rate'])
+                     if video_bitrate > 2_500_000:
+                         input_file = ffmpeg.input(file)
+                         ffmpeg.output(input_file, file_adapt, **{'c:v': 'libvpx-vp9', 'c:a': 'libopus', 'b:v': 2_500_000}).overwrite_output().run()
+                         os.replace(file_adapt, file)
+             final_path = os.path.join(os.getcwd(), file)
+             image_page_url = "https://en.wikipedia.org/wiki/Template:POTD/" + day_isoformat
+             response = requests.get(image_page_url, headers = USER_AGENT)
+             soup = BeautifulSoup(response.text, 'html.parser')
+             body_text = soup.body.find('div', attrs = {'class':'mw-body-content'}).text
+             credit_line = body_text.partition("credit")[2]
+             credits = credit_line.partition("\n")[0]
+             tot_alt_text = re.sub(r'\s+', ' ', body_text.partition("credit")[0]).strip()
+             cleaned_alt_text = tot_alt_text.rsplit(' ',1)[0]
+             img_type = tot_alt_text.rsplit('.',1)[1].lower()
+             alt_text = cleaned_alt_text + " Type: " + img_type + ". Credits" + credits + "."
+             if extension == "webm":
+                 link = soup.select_one('div[style^="padding-top"] i b a')
+                 if link:
+                     title = link.get_text(strip = True)
+                 else:
+                     title = ""      
+             elif extension == "gif":
+                        description_text = soup.body.find('a', attrs = {'class':'mw-file-description'})
+                        if description_text:
+                            title = description_text.get("title")
+                        else:
+                            title = ""
          else:
              raise Exception("Error in video extraction")
     else:
