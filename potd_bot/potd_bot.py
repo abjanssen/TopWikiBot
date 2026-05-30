@@ -109,8 +109,11 @@ def get_wikipedia_data(date_data):
              input_file = ffmpeg.input(image_url, t=180)
              ffmpeg.output(input_file, file, vcodec='copy', acodec='copy').overwrite_output().run(capture_stderr=True)
          except ffmpeg.Error as e:
-             print(e.stderr.decode())
-             raise e
+            error_message = e.stderr.decode()
+            print("=== FFMPEG ERROR START ===", flush=True)
+            print(error_message, flush=True)
+            print("=== FFMPEG ERROR END ===", flush=True)
+            raise e
     
          if os.path.getsize(file) > 100_000_000: 
                 probe_data = ffmpeg.probe(file)
