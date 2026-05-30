@@ -106,7 +106,8 @@ def get_wikipedia_data(date_data):
          file_adapt = f"feat_video_adapt.{extension}"
          
          try:
-             input_file = ffmpeg.input(image_url, t=180)
+             print(f"Fetching URL: {image_url}", flush=True)
+             input_file = ffmpeg.input(image_url, t=180, headers = USER_AGENT)
              ffmpeg.output(input_file, file, vcodec='copy', acodec='copy').overwrite_output().run(capture_stderr=True)
          except ffmpeg.Error as e:
             error_message = e.stderr.decode()
