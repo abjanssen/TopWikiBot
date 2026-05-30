@@ -26,7 +26,7 @@ def bsky_login_session(handle, password):
     return data["did"], data["accessJwt"]
 
 def date_of_interest():
-    today = date.today() - timedelta(1)
+    today = date.today() - timedelta(0)
     return today.strftime('%A %-e %B %Y'), today.strftime('%Y'), today.strftime('%m'), today.strftime('%d')
 
 def is_image_url(url):
@@ -102,20 +102,25 @@ def get_wikipedia_data(date_data):
              title = ""
     elif image_url.lower().endswith(".webm") or image_url.lower().endswith(".gif"):
          file_type_movie = True
+         max_bytes = 100 * 5 * 1024 * 1024  
+         headers = {
+             **USER_AGENT,
+             "Range": f"bytes=0-{max_bytes}"
+             }
+         response = requests.get(url = image_url, headers = headers, stream = True)
          file = f"feat_video.{extension}"
          file_adapt = f"feat_video_adapt.{extension}"
-         
-         try:
-             print(f"Fetching URL: {image_url}", flush=True)
-             input_file = ffmpeg.input(image_url, t=180, headers = USER_AGENT)
-             ffmpeg.output(input_file, file, vcodec='copy', acodec='copy').overwrite_output().run(capture_stderr=True)
-         except ffmpeg.Error as e:
-            error_message = e.stderr.decode()
-            print("=== FFMPEG ERROR START ===", flush=True)
-            print(error_message, flush=True)
-            print("=== FFMPEG ERROR END ===", flush=True)
-            raise e
-    
+         with open(file, "wb") as file1:
+             for chunk in response.iter_content(chunk_size=8192):
+                 file1.write(chunk)
+         probe_data = ffmpeg.probe(file)
+         duration_seconds = float(probe_data['format']['duration'])
+         if duration_seconds > 180:
+                movie_cut = True
+                input_file = ffmpeg.input(file, ss="00:00:00", to="00:03:00")
+                output_file = ffmpeg.output(input_file, file_adapt, acodec='copy',vcodec='copy')
+                output_file.run(overwrite_output=True)
+                os.replace(file_adapt, file)
          if os.path.getsize(file) > 100_000_000: 
                 probe_data = ffmpeg.probe(file)
                 video_stream = next((stream for stream in probe_data['streams'] if stream['codec_type'] == 'video'), None)
