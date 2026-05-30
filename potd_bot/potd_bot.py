@@ -102,7 +102,7 @@ def get_wikipedia_data(date_data):
              title = ""
     elif image_url.lower().endswith(".webm") or image_url.lower().endswith(".gif"):
          file_type_movie = True
-         max_bytes = 100 * 5 * 1024 * 1024  
+         max_bytes = 40 * 5 * 1024 * 1024  
          headers = {
              **USER_AGENT,
              "Range": f"bytes=0-{max_bytes}"
