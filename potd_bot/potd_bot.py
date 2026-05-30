@@ -105,10 +105,13 @@ def get_wikipedia_data(date_data):
          file = f"feat_video.{extension}"
          file_adapt = f"feat_video_adapt.{extension}"
          
-         # Download directly with ffmpeg, capping at 3 minutes
-         input_file = ffmpeg.input(image_url, t=180)
-         ffmpeg.output(input_file, file, vcodec='copy', acodec='copy').overwrite_output().run()
-         
+         try:
+             input_file = ffmpeg.input(image_url, t=180)
+             ffmpeg.output(input_file, file, vcodec='copy', acodec='copy').overwrite_output().run(capture_stderr=True)
+         except ffmpeg.Error as e:
+             print(e.stderr.decode())
+         raise
+    
          if os.path.getsize(file) > 100_000_000: 
                 probe_data = ffmpeg.probe(file)
                 video_stream = next((stream for stream in probe_data['streams'] if stream['codec_type'] == 'video'), None)
