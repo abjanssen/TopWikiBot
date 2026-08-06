@@ -28,7 +28,7 @@ jobs:
         python -m pip install --upgrade pip
         if [ -f potd_bot/requirements.txt ]; then pip install -r potd_bot/requirements.txt; fi
     - name: Set up FFmpeg
-      uses: FedericoCarboni/setup-ffmpeg@v3
+      uses: FedericoCarboni/setup-ffmpeg@v3.1
       with:
         architecture: x64
     - name: Post Picture of the Day post to Bluesky
