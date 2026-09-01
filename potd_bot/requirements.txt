@@ -3,4 +3,4 @@ beautifulsoup4==4.15.0
 Pillow==12.3.0
 ffmpeg-python==0.2.0
 cairosvg==2.9.0
-python-dotenv==1.2.2
+python-dotenv==1.2.3
