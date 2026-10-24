@@ -29,14 +29,14 @@ def date_of_interest():
     today = date.today() - timedelta(0)
     return today.strftime('%A %-e %B %Y'), today.strftime('%Y'), today.strftime('%m'), today.strftime('%d')
 
-def is_image_url(url):
-    ext = os.path.splitext(url.split('?')[0])[1].lower()
-    return ext in {'.jpg', '.png', '.svg', '.webp', '.tiff', '.jpeg'}
+def get_extension(url):
+    return os.path.splitext(url.split('?')[0])[1].lower().split('.')[1]
     
-def get_wikipedia_data(date_data):
+def get_wikipedia_data(date_data, new_width = 2000):
     file_type_movie = False
     movie_cut = False
-    day_isoformat = "{}-{}-{}".format(*date_data[1:4])
+    _, year, month, day = date_data
+    day_isoformat = "{}-{}-{}".format(year, month, day)
     session = requests.Session()
     session.headers.update(USER_AGENT)
     resp = session.get(url = "https://en.wikipedia.org/w/api.php", 
@@ -47,8 +47,7 @@ def get_wikipedia_data(date_data):
            "prop": "images",
            "titles": "Template:POTD/" + day_isoformat
            })
-    filename = resp.json()["query"]["pages"][0]["images"][0]["title"]
-    extension = os.path.splitext(filename.split(":", 1)[1].strip())[1][1:].lower()
+    filename = resp.json()["query"]["pages"][0]["images"][0]["title"]    
     resp = session.get(url = "https://en.wikipedia.org/w/api.php",
         params = {
            "action": "query",
@@ -60,20 +59,23 @@ def get_wikipedia_data(date_data):
     page = next(iter(resp.json()["query"]["pages"].values()))
     image_url = page["imageinfo"][0]["url"]
     output_filename = "feat_picture.jpg"
-    if is_image_url(image_url):
+    extension = get_extension(image_url)
+    if extension in {'jpg', 'png', 'svg', 'webp', 'tiff', 'jpeg'}:
         if "svg" in extension:
             response = session.get(image_url, stream=True, headers=USER_AGENT)
             png_data = cairosvg.svg2png(bytestring=response.content)
             image = Image.open(BytesIO(png_data))
-            if image.mode in ("RGBA", "LA"):
-                bg = Image.new("RGB", image.size, (255, 255, 255))
-                bg.paste(image, mask=image.split()[-1])
-                image = bg
         else:
             response = requests.get(image_url, stream=True, headers=USER_AGENT)
             Image.MAX_IMAGE_PIXELS = None
             image = Image.open(BytesIO(response.content))
-        new_width = 2000
+        if image.mode in ("RGBA", "LA", "P"):
+            image = image.convert("RGBA")
+            bg = Image.new("RGB", image.size, (255, 255, 255))
+            bg.paste(image, mask=image.split()[-1])
+            image = bg
+        else:
+            image = image.convert("RGB")
         new_height = int(new_width / (image.width / image.height))
         image = image.resize((new_width, new_height))
         image.save(output_filename, optimize=True, quality = 100)
@@ -100,7 +102,7 @@ def get_wikipedia_data(date_data):
              title = description_text.get("title")
         else:
              title = ""
-    elif image_url.lower().endswith(".webm") or image_url.lower().endswith(".gif"):
+    elif get_extension(image_url) in {'webm', 'gif'}:
          file_type_movie = True
          max_bytes = 40 * 5 * 1024 * 1024  
          headers = {
@@ -127,22 +129,24 @@ def get_wikipedia_data(date_data):
                 width = int(video_stream['width'])
                 if width > 720: 
                     input_file = ffmpeg.input(file)
-                    input_file.filter("scale", 720, -1).output(file_adapt).run()
+                    input_file.filter("scale", 720, -2).output(file_adapt).run()
                     os.replace(file_adapt, file)
          if os.path.getsize(file) > 100_000_000: 
                  probe_data = ffmpeg.probe(file)
-                 audio_bitrate = float(next((s for s in probe_data['streams'] if s['codec_type'] == 'audio'), None)['bit_rate'])
+                 audio_stream = next((s for s in probe_data['streams'] if s['codec_type'] == 'audio'), None)
+                 audio_bitrate = float(audio_stream.get('bit_rate', 0)) if audio_stream else 0
                  if audio_bitrate > 128_000:
-                     input_file = ffmpeg.input(file)
-                     ffmpeg.output(input_file, file_adapt, **{'c:v': 'libvpx-vp9', 'c:a': 'libopus', 'b:a': 128_000}).overwrite_output().run()
-                     os.replace(file_adapt, file)
+                    input_file = ffmpeg.input(file)
+                    ffmpeg.output(input_file, file_adapt, **{'c:v': 'libvpx-vp9', 'c:a': 'libopus', 'b:a': 128_000}).overwrite_output().run()
+                    os.replace(file_adapt, file)
          if os.path.getsize(file) > 100_000_000: 
                  probe_data = ffmpeg.probe(file)
-                 video_bitrate = float(next((s for s in probe_data['streams'] if s['codec_type'] == 'video'), None)['bit_rate'])
+                 video_stream = next((s for s in probe_data['streams'] if s['codec_type'] == 'video'), None)
+                 video_bitrate = float(video_stream.get('bit_rate', 0)) if video_stream else 0
                  if video_bitrate > 2_500_000:
-                     input_file = ffmpeg.input(file)
-                     ffmpeg.output(input_file, file_adapt, **{'c:v': 'libvpx-vp9', 'c:a': 'libopus', 'b:v': 2_500_000}).overwrite_output().run()
-                     os.replace(file_adapt, file)
+                    input_file = ffmpeg.input(file)
+                    ffmpeg.output(input_file, file_adapt, **{'c:v': 'libvpx-vp9', 'c:a': 'libopus', 'b:v': 2_500_000}).overwrite_output().run()
+                    os.replace(file_adapt, file)
          final_path = os.path.join(os.getcwd(), file)
          image_page_url = "https://en.wikipedia.org/wiki/Template:POTD/" + day_isoformat
          response = requests.get(image_page_url, headers = USER_AGENT)
@@ -169,29 +173,8 @@ def get_wikipedia_data(date_data):
          else:
              raise Exception("Error in video extraction")
     else:
-        raise Exception("Unknown media extension")
+        raise Exception(f"Unknown media extension: {image_url}")
     return final_path, title, alt_text, credits, img_type, file_type_movie, movie_cut, image_url
-
-def get_wikipedia_url():
-    day_isoformat = "{}-{}-{}".format(*date_of_interest()[1:4])
-    resp = requests.Session().get("https://en.wikipedia.org/w/api.php", headers=USER_AGENT, params={
-        "action": "query",
-        "format": "json",
-        "formatversion": "2",
-        "prop": "images",
-        "titles": "Template:POTD/" + day_isoformat
-    })
-    filename = resp.json()["query"]["pages"][0]["images"][0]["title"]
-    resp = requests.Session().get("https://en.wikipedia.org/w/api.php", headers=USER_AGENT, params={
-        "action": "query",
-        "format": "json",
-        "prop": "imageinfo",
-        "iiprop": "url",
-        "titles": filename
-    })
-    page = next(iter(resp.json()["query"]["pages"].values()))
-    image_url = page["imageinfo"][0]["url"]
-    return image_url
 
 def text_of_message(date_data, wikipedia_data):
     date = date_data[0]
@@ -229,9 +212,8 @@ def parse_urls(text):
             })
     return spans
 
-def parse_url_link_wikipedia(text):
+def parse_url_link_wikipedia(text, image_url):
     spans = []
-    image_url = get_wikipedia_url()
     url_regex = rb"original on Wikipedia\.$"
     text_bytes = text.encode("UTF-8")
     for url in re.finditer(url_regex, text_bytes):
@@ -242,7 +224,7 @@ def parse_url_link_wikipedia(text):
             })
     return spans
 
-def parse_facets(text):
+def parse_facets(text, image_url):
     facets = []
     for mention in parse_mentions(text):
         resp = requests.get(
@@ -254,7 +236,7 @@ def parse_facets(text):
             "index": {"byteStart": mention["start"],"byteEnd": mention["end"]},
             "features": [{"$type": "app.bsky.richtext.facet#mention", "did": resp.json()["did"]}]
             })
-    for url in parse_urls(text) + parse_url_link_wikipedia(text):
+    for url in parse_urls(text) + parse_url_link_wikipedia(text, image_url):
         facets.append({
             "index": {"byteStart": url["start"], "byteEnd": url["end"]},
             "features": [{"$type": "app.bsky.richtext.facet#link", "uri": url["url"]}]
@@ -368,7 +350,7 @@ def workflow():
     session_data = bsky_login_session(BLUESKY_HANDLE, BLUESKY_PASSWORD)
     wiki_data = get_wikipedia_data(date_data)
     text = text_of_message(date_data, wiki_data)
-    facets = parse_facets(text)
+    facets = parse_facets(text, wiki_data[7])
     create_post(text, wiki_data, session_data, facets)
 
 def main():
