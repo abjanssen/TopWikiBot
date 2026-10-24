@@ -12,7 +12,7 @@ from zoneinfo import ZoneInfo
 load_dotenv()
 BLUESKY_HANDLE = os.getenv("BLUESKY_HANDLE")
 BLUESKY_PASSWORD = os.getenv("BLUESKY_PASSWORD")
-USER_AGENT = {"User-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/139.0.0.0 Safari/537.36"}
+USER_AGENT = {"User-Agent": "Bot: Bluesky@bestofwikipedia.bsky.social"}
    
 def bsky_login_session(handle, password):
     resp = requests.post(

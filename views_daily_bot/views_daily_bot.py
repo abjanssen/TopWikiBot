@@ -12,7 +12,7 @@ from zoneinfo import ZoneInfo
 load_dotenv()
 BLUESKY_HANDLE = os.getenv("BLUESKY_HANDLE")
 BLUESKY_PASSWORD = os.getenv("BLUESKY_PASSWORD")
-USER_AGENT = {"User-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/139.0.0.0 Safari/537.36"}
+USER_AGENT = {"User-Agent": "Bot: Bluesky@bestofwikipedia.bsky.social"}
    
 def bsky_login_session(handle, password):
     resp = requests.post(
@@ -52,6 +52,13 @@ def get_wikipedia_data(date_data, nr):
         "XNXX",
         ".xxx",
         "xHamster",
+        "XHamster",
+        "OnlyFans",
+        "Beeg",
+        "Dog_sex",
+        "Rule_34",
+        "Sexual_intercourse",
+        "Sex_worker",
         "NHentai",
         "Pornography",
         "Mia_Khalifa",
@@ -62,10 +69,10 @@ def get_wikipedia_data(date_data, nr):
         ]
     req_url = "https://wikimedia.org/api/rest_v1/metrics/pageviews/top/{}.wikipedia.org/all-access/{}/{}/{}".format(language, year, month, day)
     resp_data = requests.get(req_url, headers = USER_AGENT).json()
-    nr_for_loop = nr + 10
+    nr_for_loop = nr + 20
     for i in range(nr_for_loop):
         test_page = resp_data["items"][0]["articles"][i]['article']
-        if any(test_page[0] in page for page in list_of_filtered_pages_aprox):
+        if any(test_page in page for page in list_of_filtered_pages_aprox):
             continue
         if test_page in list_of_filtered_pages_exact:
             continue
