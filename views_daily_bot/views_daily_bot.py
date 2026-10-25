@@ -72,7 +72,7 @@ def get_wikipedia_data(date_data, nr):
     nr_for_loop = nr + 20
     for i in range(nr_for_loop):
         test_page = resp_data["items"][0]["articles"][i]['article']
-        if any(test_page in page for page in list_of_filtered_pages_aprox):
+        if any(test_page[0] in page for page in list_of_filtered_pages_aprox):
             continue
         if test_page in list_of_filtered_pages_exact:
             continue
