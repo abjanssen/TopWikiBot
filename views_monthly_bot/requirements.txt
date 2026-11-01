@@ -1,4 +1,4 @@
 requests==2.34.2
 beautifulsoup4==4.15.0
 Pillow==13.0.0
-python-dotenv==1.2.3
+python-dotenv==1.2.4
