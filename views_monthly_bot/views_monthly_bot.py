@@ -68,8 +68,11 @@ def get_wikipedia_data(date_data, nr):
         "Erotic_photography"
         ]
     req_url = "https://wikimedia.org/api/rest_v1/metrics/pageviews/top/{}.wikipedia.org/all-access/{}/{}/all-days".format(language, year, month)
-    resp_data = requests.get(req_url, headers = USER_AGENT).json()
-    nr_for_loop = nr + 15
+    resp = requests.get(req_url, headers=USER_AGENT)
+    print(resp.status_code, req_url)
+    print(resp.text[:300])
+    resp_data = resp.json()
+    nr_for_loop = nr + 30
     for i in range(nr_for_loop):
         test_page = resp_data["items"][0]["articles"][i]['article']
         if test_page.startswith(tuple(list_of_filtered_pages_aprox)):
