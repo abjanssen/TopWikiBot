@@ -3,6 +3,7 @@
 import os
 import re
 import requests
+import time
 from bs4 import BeautifulSoup
 from datetime import date, timedelta, datetime
 from dotenv import load_dotenv
@@ -77,10 +78,17 @@ def get_wikipedia_data(date_data, nr):
         ]
     date_specific_data = {}
     for datequestion in date_data:
-        year, month, day = datequestion[1:4] 
+        year, month, day = datequestion[1:4]
         req_url = "https://wikimedia.org/api/rest_v1/metrics/pageviews/top/{}.wikipedia.org/all-access/{}/{}/{}".format(language, year, month, day)
-        resp_data = requests.get(req_url, headers = USER_AGENT).json()
-        date_specific_data[f"{day}"] = resp_data['items'][0]['articles']
+        try:
+            resp = requests.get(req_url, headers=USER_AGENT)
+            resp.raise_for_status()
+            date_specific_data[f"{day}"] = resp.json()['items'][0]['articles']
+        except requests.exceptions.RequestException as e:
+            print(f"Request failed for {year}-{month}-{day}: {e}")
+        except (KeyError, IndexError, ValueError) as e:
+            print(f"Unexpected response for {year}-{month}-{day}: {e!r}")
+        time.sleep(10)
     all_articles = set(
         entry['article']
         for day, resp_data in date_specific_data.items()
