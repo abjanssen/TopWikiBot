@@ -2,6 +2,7 @@
 
 import os
 import re
+import time
 import requests
 from bs4 import BeautifulSoup
 from datetime import date, timedelta, datetime
@@ -13,6 +14,7 @@ load_dotenv()
 BLUESKY_HANDLE = os.getenv("BLUESKY_HANDLE")
 BLUESKY_PASSWORD = os.getenv("BLUESKY_PASSWORD")
 USER_AGENT = {"User-Agent": "Bot: Bluesky@bestofwikipedia.bsky.social"}
+SLEEP_SECONDS = 5
    
 def bsky_login_session(handle, password):
     resp = requests.post(
@@ -69,6 +71,7 @@ def get_wikipedia_data(date_data, nr):
         ]
     req_url = "https://wikimedia.org/api/rest_v1/metrics/pageviews/top/{}.wikipedia.org/all-access/{}/{}/all-days".format(language, year, month)
     resp_data = requests.get(req_url, headers = USER_AGENT).json()
+    time.sleep(SLEEP_SECONDS)
     nr_for_loop = nr + 50
     for i in range(nr_for_loop):
         test_page = resp_data["items"][0]["articles"][i]['article']
@@ -81,6 +84,7 @@ def get_wikipedia_data(date_data, nr):
         list_most_viewed_urls.append("https://{}.wikipedia.org/wiki/{}".format(language, test_page))
         page_info_req_url = "https://{}.wikipedia.org/w/api.php?action=query&prop=pageimages&format=json&piprop=original&titles={}".format(language, test_page)
         page_info_response_data = requests.get(page_info_req_url, headers = USER_AGENT).json()
+        time.sleep(SLEEP_SECONDS)
         number = list(page_info_response_data["query"]["pages"].keys())[0]
         page = page_info_response_data["query"]["pages"][number]
         list_top_titles.append(page.get("title"))
@@ -181,6 +185,7 @@ def parse_facets(parsed_mentions, parsed_urls):
 def fetch_embed_url_card(session, url):
     accessJwt = session[1]
     resp = requests.get(url, headers = USER_AGENT)
+    time.sleep(SLEEP_SECONDS)
     soup = BeautifulSoup(resp.text, "html.parser")
     title_tag = soup.find("meta", property="og:title")
     description_tag = soup.find("meta", property="og:description")
@@ -199,6 +204,7 @@ def fetch_embed_url_card(session, url):
         if "://" not in img_url:
             img_url = url + img_url
         resp = requests.get(img_url,headers = USER_AGENT)
+        time.sleep(SLEEP_SECONDS)
         blob_resp = requests.post(
             "https://bsky.social/xrpc/com.atproto.repo.uploadBlob",
             headers = {
@@ -212,8 +218,7 @@ def fetch_embed_url_card(session, url):
             card["thumb"] = blob_resp.json()["blob"]
         else:
             with open("feat_picture.jpg", 'w+b') as file:
-                response = requests.get(image_tag["content"], stream = True, headers = USER_AGENT)
-                file.write(response.content)
+                file.write(resp.content)
             image = Image.open("feat_picture.jpg")
             if image.mode in ("RGBA", "P"): 
                 image = image.convert("RGB")
