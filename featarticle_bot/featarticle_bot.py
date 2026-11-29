@@ -6,6 +6,7 @@ import requests
 from bs4 import BeautifulSoup
 from datetime import date, timedelta, datetime
 from dotenv import load_dotenv
+from io import BytesIO
 from PIL import Image
 from zoneinfo import ZoneInfo
 
@@ -13,11 +14,18 @@ load_dotenv()
 BLUESKY_HANDLE = os.getenv("BLUESKY_HANDLE")
 BLUESKY_PASSWORD = os.getenv("BLUESKY_PASSWORD")
 USER_AGENT = {"User-Agent": "Bot: Bluesky@bestofwikipedia.bsky.social"}
+WIKIPEDIA_DID = "did:plc:plla3i7zproko3ekdnkoykhe"
+SENTENCE_END = re.compile(
+    r"(?<!\b[A-Z]\.)(?<!\bSt\.)(?<!\bMr\.)(?<!\bMs\.)(?<!\bDr\.)(?<!\bJr\.)(?<!\bvs\.)"
+    r"(?<=[.!?])\s+(?=[A-Z\"'(])"
+)
    
 def bsky_login_session(handle, password):
     resp = requests.post(
         "https://bsky.social/xrpc/com.atproto.server.createSession",
-        json={"identifier": handle, "password": password})
+        json={"identifier": handle, "password": password},
+        timeout=30)
+    resp.raise_for_status()
     data = resp.json()
     return data["did"], data["accessJwt"]
 
@@ -28,115 +36,49 @@ def date_of_interest():
 def get_wikipedia_data(date_data):
     day_isoformat = "{}/{}/{}".format(*date_data[1:4])
     req_url = f"https://en.wikipedia.org/api/rest_v1/feed/featured/{day_isoformat}"
-    today_feat_article = requests.get(req_url, headers = USER_AGENT).json()["tfa"]
+    resp = requests.get(req_url, headers=USER_AGENT, timeout=30)
+    resp.raise_for_status()
+    today_feat_article = resp.json()["tfa"]
     title = today_feat_article["normalizedtitle"]
     url = today_feat_article["content_urls"]["desktop"]["page"]
-    text = today_feat_article["extract"].split(".")
-    title_url = today_feat_article["title"]
-    page_info_req_url = "https://en.wikipedia.org/w/api.php?action=query&prop=pageimages&format=json&piprop=original&titles={}".format(title_url)
-    page_info_resp = requests.get(page_info_req_url, headers = USER_AGENT).json()
-    number_dict = page_info_resp["query"]["pages"]
-    number = list(number_dict.keys())[0]
-    if 'original' in page_info_resp['query']['pages'][number]:
-        page_picture_url = page_info_resp["query"]["pages"][number]["original"]["source"]
-    else:
-        page_picture_url = None
-    return(title, url, page_picture_url, text)
+    text = SENTENCE_END.split(today_feat_article["extract"])
+    return title, url, text
 
 def text_of_message(date_data, wikipedia_data):
     date = date_data[0]
     character_limit = 300
     title = wikipedia_data[0]
-    text = wikipedia_data[3]
+    text = wikipedia_data[2]
     print_message = f"""The Featured Article of {date} on @wikipedia.org is: {title}.\n\n"""
-    for i in range(len(text)):
-        addition = text[i]
-        if len(print_message + addition + ".") < character_limit:
-            print_message = print_message + addition + "."
+    for sentence in text:
+        candidate = print_message + sentence if print_message.endswith("\n") else print_message + " " + sentence
+        if len(candidate) <= character_limit:
+            print_message = candidate
         else:
             break
     print_message = re.sub(r'\n{2,}$', '', print_message)
     return(print_message)
 
-def fix_url_format(url):
-    match = re.search(r'en\.wikipedia\.org\/.*', url)
-    if match:
-        extracted_part = match.group(0)
-        url = "https://" + extracted_part
-    return(url)
-    
-def parse_mentions(text):
-    spans = []
-    mention_regex = rb"[$|\W](@([a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)"
-    text_bytes = text.encode("UTF-8")
-    for mention in re.finditer(mention_regex, text_bytes):
-        spans.append(
-            {
-                "start": mention.start(1),
-                "end": mention.end(1),
-                "handle": mention.group(1)[1:].decode("UTF-8")
-            }
-        )
-    return spans
-
-def parse_urls(text):
-    spans = []
-    url_regex = rb"[$|\W](https?:\/\/(www\.)?[-a-zA-Z0-9@:%._\+~#=]{1,256}\.[a-zA-Z0-9()]{1,6}\b([-a-zA-Z0-9()@:%_\+.~#?&//=]*[-a-zA-Z0-9@%_\+~#//=])?)"
-    text_bytes = text.encode("UTF-8")
-    for url in re.finditer(url_regex, text_bytes):
-        spans.append(
-            {
-                "start": url.start(1),
-                "end": url.end(1),
-                "url": url.group(1).decode("UTF-8")
-            }
-        )
-    return spans
-        
 def parse_facets(text):
-    facets = []
-    for mention in parse_mentions(text):
-        resp = requests.get(
-            "https://bsky.social/xrpc/com.atproto.identity.resolveHandle",
-            params={"handle": mention["handle"]},)
-        if resp.status_code == 400:
-            continue
-        facets.append(
-            {
-                "index": {
-                    "byteStart": mention["start"],
-                    "byteEnd": mention["end"]
-                },
-                "features": [{"$type": "app.bsky.richtext.facet#mention", "did": resp.json()["did"]}]
-            }
-        )
-    for url in parse_urls(text):
-        facets.append(
-            {
-                "index": {
-                    "byteStart": url["start"],
-                    "byteEnd": url["end"]
-                },
-                "features": [
-                    {
-                        "$type": "app.bsky.richtext.facet#link",
-                        "uri": url["url"]
-                    }
-                ]
-            }
-        )
+    mention = b"@wikipedia.org"
+    start = text.encode("UTF-8").find(mention)
+    if start == -1:
+        return []
+    facets = [{
+        "index": {"byteStart": start, "byteEnd": start + len(mention)},
+        "features": [{"$type": "app.bsky.richtext.facet#mention", "did": WIKIPEDIA_DID}],
+    }]
     return facets
 
 def fetch_embed_url_card(session, wikipedia_data):
     accessJWT = session[1]
-    url = fix_url_format(wikipedia_data[1])
-    image_mimetype = "image/png"
+    url = wikipedia_data[1]
     card = {
         "uri": url,
         "title": "",
         "description": ""
     }
-    resp = requests.get(url, headers = USER_AGENT)
+    resp = requests.get(url, headers = USER_AGENT, timeout=30)
     soup = BeautifulSoup(resp.text, "html.parser")
     title_tag = soup.find("meta", property="og:title")
     description_tag = soup.find("meta", property="og:description")
@@ -149,47 +91,25 @@ def fetch_embed_url_card(session, wikipedia_data):
         img_url = image_tag["content"]
         if "://" not in img_url:
             img_url = url + img_url
-        resp = requests.get(img_url,headers = USER_AGENT)
-
+        resp = requests.get(img_url, headers=USER_AGENT, timeout=30)
+        resp.raise_for_status()
+        image = Image.open(BytesIO(resp.content))
+        if image.mode != "RGB":
+            image = image.convert("RGB")
+        image.thumbnail((2000, 2000))
+        for quality in range(90, 0, -5):
+            buffer = BytesIO()
+            image.save(buffer, format="JPEG", optimize=True, quality=quality)
+            if buffer.tell() < 1_000_000:
+                break
         blob_resp = requests.post(
             "https://bsky.social/xrpc/com.atproto.repo.uploadBlob",
-            headers={
-                "Content-Type": image_mimetype,
-                "Authorization": "Bearer " + accessJWT
-            },
-            data=resp.content,
+            headers={"Content-Type": "image/jpeg", "Authorization": "Bearer " + accessJWT},
+            data=buffer.getvalue(),
+            timeout=30,
         )
-        if blob_resp.json()["blob"]["size"] < 1_000_000:
-            blob_resp.raise_for_status()
-            card["thumb"] = blob_resp.json()["blob"]
-        else:
-            with open("feat_picture.jpg", 'w+b') as file:
-                response = requests.get(image_tag["content"], stream=True, headers = USER_AGENT)
-                file.write(response.content)
-            image = Image.open("feat_picture.jpg")
-            if image.mode in ("RGBA", "P"):  # P is paletted PNG
-                image = image.convert("RGB")
-            width, height = image.size
-            new_width = 2000
-            ratio = width / height
-            new_height = new_width / ratio
-            resized_image = image.resize((new_width, round(new_height)))
-            quality_counter = 100 
-            resized_image.save("feat_picture_resized.jpg",optimize = True, quality = quality_counter)
-            while os.path.getsize("feat_picture_resized.jpg") > 1_000_000 and quality_counter > 0: 
-                quality_counter -= 1
-                resized_image.save("feat_picture_resized.jpg", optimize=True, quality = quality_counter)
-            with open("feat_picture_resized.jpg", 'rb') as file:
-                img_bytes= file.read()
-                blob_resp = requests.post(
-                    "https://bsky.social/xrpc/com.atproto.repo.uploadBlob",
-                    headers={
-                        "Content-Type": image_mimetype,
-                        "Authorization": "Bearer " + accessJWT,
-                        },
-                    data=img_bytes,
-                    )
-            card["thumb"] = blob_resp.json()["blob"]
+        blob_resp.raise_for_status()
+        card["thumb"] = blob_resp.json()["blob"]
     return {
         "$type": "app.bsky.embed.external",
         "external": card,
@@ -212,8 +132,9 @@ def create_post(text, session, facets, embed_card):
                 "facets": facets,
                 "embed": embed_card
                 }
-              }
-        )   
+              },
+        timeout=30
+        )
         resp.raise_for_status() 
     except requests.exceptions.HTTPError as error:
         print("Status code: ", error.response.status_code)
@@ -233,3 +154,6 @@ def workflow():
     
 def main():
     workflow()
+
+if __name__ == "__main__":
+    main()
