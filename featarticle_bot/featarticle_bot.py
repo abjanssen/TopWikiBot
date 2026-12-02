@@ -97,7 +97,7 @@ def fetch_embed_url_card(session, wikipedia_data):
         if image.mode != "RGB":
             image = image.convert("RGB")
         image.thumbnail((2000, 2000))
-        for quality in range(90, 0, -5):
+        for quality in range(100, 0, -1):
             buffer = BytesIO()
             image.save(buffer, format="JPEG", optimize=True, quality=quality)
             if buffer.tell() < 1_000_000:
