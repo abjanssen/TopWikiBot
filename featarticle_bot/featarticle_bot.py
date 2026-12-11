@@ -3,6 +3,7 @@
 import os
 import re 
 import requests
+import sys
 from bs4 import BeautifulSoup
 from datetime import date, timedelta, datetime
 from dotenv import load_dotenv
@@ -140,8 +141,10 @@ def create_post(text, session, facets, embed_card):
         print("Status code: ", error.response.status_code)
         print("Response headers: ", error.response.headers)
         print("Response body: ", error.response.text)
+        sys.exit(1)
     except requests.exceptions.RequestException as error:
         print("Request failed: ", error)
+        sys.exit(1)
         
 def workflow():
     date_data = date_of_interest()

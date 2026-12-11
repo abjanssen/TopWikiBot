@@ -88,7 +88,7 @@ jobs:
           DOW=$(date -u +%u)
           if [ "$DOW" = "1" ]; then
             echo "It's Monday, also check the weekly views post" 
-            for WORKFLOW_NAME in "weekly Views Post"; do
+            for WORKFLOW_NAME in "Weekly Views Post"; do
               echo ""
               echo $WORKFLOW_NAME
               RUN_INFO=$(gh run list \
