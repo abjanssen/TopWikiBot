@@ -53,6 +53,7 @@ def get_wikipedia_data(date_data, nr):
         "Portal:",
         "Special:",
         "Category:",
+        "Deaths_in"
         ]
     list_of_filtered_pages_exact = {
         "main_page", "pornhub", "onlyfans", "youtube", "youporn", "xvideos",

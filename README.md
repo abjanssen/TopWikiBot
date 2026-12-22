@@ -14,6 +14,7 @@ Follow the bot at [@bestofwikipedia.bsky.social](https://bsky.app/profile/bestof
 | **Top 5 reads (day)** | The five most-viewed articles of the previous day | Daily, 14:00 |
 | **Top 5 reads (week)** | The five most-viewed articles over the past seven days | Mondays, 16:00 |
 | **Top 5 reads (month)** | The five most-viewed articles of the previous month | 1st of the month, 17:00 |
+| **Top 100 reads (yearly)** | The hundred most-viewed articles of the previous year | 1st of January, 18:00 |
 
 ## Features
 
