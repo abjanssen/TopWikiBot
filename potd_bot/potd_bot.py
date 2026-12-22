@@ -88,7 +88,14 @@ def get_wikipedia_data(date_data):
          file_type_movie = True
          file = f"feat_video.{extension}"
          file_adapt = f"feat_video_adapt.{extension}"
-         probe_data = ffmpeg.probe(image_url, user_agent=USER_AGENT["User-Agent"])
+         try:
+             probe_data = ffmpeg.probe(image_url, user_agent=USER_AGENT["User-Agent"])
+         except ffmpeg.Error as probe_error:
+             print(probe_error.stderr.decode(errors="replace"), file=sys.stderr)
+             raise
+         else:
+             duration_seconds = float(probe_data["format"]["duration"])
+             movie_cut = duration_seconds > 600
          duration_seconds = float(probe_data["format"]["duration"])
          movie_cut = duration_seconds > 600
          (
