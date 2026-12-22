@@ -28,9 +28,14 @@ jobs:
         python -m pip install --upgrade pip
         if [ -f potd_bot/requirements.txt ]; then pip install -r potd_bot/requirements.txt; fi
     - name: Set up FFmpeg
-      uses: FedericoCarboni/setup-ffmpeg@v3.1
-      with:
-        architecture: x64
+      uses: FedericoCarboni/setup-ffmpeg@v3
+        id: setup-ffmpeg
+        with:
+          ffmpeg-version: release
+          architecture: ''
+          linking-type: static
+          github-token: ${{ github.server_url == 'https://github.com' && github.token || '' }}
+      - run: ffmpeg -i input.avi output.mkv
     - name: Post Picture of the Day post to Bluesky
       run: python -m potd_bot
       env:
