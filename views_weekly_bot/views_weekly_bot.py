@@ -28,18 +28,19 @@ def bsky_login_session(handle, password):
     data = resp.json()
     return data["did"], data["accessJwt"]
 
-def previous_seven_days():
-    today = date.today()
-    dates = [
+def previous_week():
+    today = datetime.now(ZoneInfo("Europe/Zurich")).date()
+    last_monday = today - timedelta(days=today.weekday() + 7)
+    week_days = [last_monday + timedelta(days=day_offset) for day_offset in range(7)]
+    return [
         (
-            (today - timedelta(days=i)).strftime('%-e %B %Y'),
-            (today - timedelta(days=i)).strftime('%Y'),
-            (today - timedelta(days=i)).strftime('%m'),
-            (today - timedelta(days=i)).strftime('%d'),
+            week_day.strftime('%-e %B %Y'),
+            week_day.strftime('%Y'),
+            week_day.strftime('%m'),
+            week_day.strftime('%d'),
         )
-        for i in reversed(range(1, 8))
+        for week_day in week_days
     ]
-    return dates
 
 def get_wikipedia_data(date_data, nr):
     list_top_views = []
@@ -220,7 +221,7 @@ def create_post(text, session, facets, embed_card):
         sys.exit(1)
 
 def workflow(nr):
-    date_data = previous_seven_days()
+    date_data = date_data = previous_week()
     wikipedia_data = get_wikipedia_data(date_data, nr)
     text, link_spans = text_of_message(date_data, nr, wikipedia_data)
     session = bsky_login_session(BLUESKY_HANDLE, BLUESKY_PASSWORD)
