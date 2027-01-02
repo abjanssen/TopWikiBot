@@ -1,2 +1,2 @@
-from .views_monthly_bot import main
+from .views_yearly_bot import main
 main()
